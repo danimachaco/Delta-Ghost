@@ -136,7 +136,7 @@ label {
 
 input {
   padding: 12px 14px;
-  border: 1px solid var(--color-borde);
+  border: 1px solid var(--color-borde-control);
   border-radius: var(--radio);
   background: var(--color-fondo);
   color: var(--color-texto);
@@ -161,7 +161,7 @@ input.invalido {
   padding: 13px;
   border: 0;
   border-radius: 999px;
-  background: var(--color-primario);
+  background: var(--color-boton);
   color: #fff;
   font: inherit;
   font-weight: 600;

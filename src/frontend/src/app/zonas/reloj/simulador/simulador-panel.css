@@ -36,9 +36,9 @@ h2 {
 
 .boton {
   padding: 10px 18px;
-  border: 1px solid var(--color-primario);
+  border: 1px solid var(--color-boton);
   border-radius: 999px;
-  background: var(--color-primario);
+  background: var(--color-boton);
   color: #fff;
   font: inherit;
   font-weight: 600;
