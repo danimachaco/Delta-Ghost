@@ -3,7 +3,7 @@ import { authGuard } from '../../core/guardias/auth-guard';
 import { ElegirRuta } from './elegir-ruta/elegir-ruta';
 import { ElegirSombra } from './elegir-sombra/elegir-sombra';
 import { FinCarrera } from './fin-carrera/fin-carrera';
-import { RelojDemo } from './reloj-demo/reloj-demo';
+import { RelojDemo } from './reloj-demo/reloj-demo/reloj-demo';
 import { RelojInicio } from './reloj-inicio/reloj-inicio';
 import { SimuladorPanel } from './simulador/simulador-panel';
 
