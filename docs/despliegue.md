@@ -74,6 +74,29 @@ Al fusionar en `main`, Vercel vuelve a publicar la web con la dirección de la A
 (`src/frontend/src/environments/environment.ts`). El archivo [`src/frontend/vercel.json`](../src/frontend/vercel.json)
 hace que al recargar páginas como `/app/login` no salga un 404.
 
+## 4. HTTPS y seguridad (PS-84)
+
+| Tramo | Cómo va cifrado |
+|---|---|
+| Navegador → API | HTTPS de Render (certificado automático, TLS 1.2 o superior; HTTP redirige a HTTPS) y cabecera HSTS |
+| API → base de datos | TLS con `sslMode=VERIFY_IDENTITY` en `MYSQL_URL` |
+
+En Render la API usa el perfil `produccion` (`SPRING_PROFILES_ACTIVE`). Con él **no arranca** si falta `MYSQL_URL`,
+`MYSQL_USER`, `MYSQL_PASSWORD` o `JWT_SECRETO`, si la clave es la de desarrollo o si `MYSQL_URL` no lleva `sslMode`.
+Si una publicación falla por eso, Render mantiene la versión anterior y el motivo sale en **Logs**.
+
+**Antes de fusionar la PS-84**, quien administra Render comprueba en **Environment** que:
+
+1. `MYSQL_URL` contiene `sslMode=VERIFY_IDENTITY` (es la URL del paso 1).
+2. `JWT_SECRETO` tiene valor.
+3. Después de fusionar, aparece `SPRING_PROFILES_ACTIVE=produccion` (si el Blueprint no se sincroniza solo: **Manual Sync**).
+
+Para comprobarlo todo desde fuera (solo lee, no crea datos):
+
+```
+bash scripts/comprobar-produccion.sh
+```
+
 ## Cosas a tener en cuenta
 
 - **El plan gratis de Render duerme** la API tras 15 minutos sin uso. La primera petición después tarda
