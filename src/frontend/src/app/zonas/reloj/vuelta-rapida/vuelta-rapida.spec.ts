@@ -121,6 +121,24 @@ describe('VueltaRapidaPantalla', () => {
     expect(texto('[aria-live="assertive"]')).toBe('Vuelta 2: 1:33,0. ¡Tu vuelta más rápida!');
   });
 
+  it('PS-90: dos vueltas seguidas del mismo color vuelven a lanzar el destello', async () => {
+    exito(lectura(0, T0));
+    await actualizar();
+    modo.empezar(T0);
+    let t = vuelta(T0, 90);
+    t = vuelta(t, 95); // peor que la anterior → rojo
+    await actualizar();
+    const primero = el.querySelector('.destello.destello-peor');
+    expect(primero).not.toBeNull();
+
+    vuelta(t, 97); // otra vez peor → rojo
+    await actualizar();
+    const segundo = el.querySelector('.destello.destello-peor');
+    // Es un elemento nuevo: su animación empieza de cero aunque el color sea el mismo
+    expect(segundo).not.toBeNull();
+    expect(segundo).not.toBe(primero);
+  });
+
   it('al terminar enseña todas las vueltas con la mejor marcada en texto', async () => {
     exito(lectura(0, T0));
     await actualizar();

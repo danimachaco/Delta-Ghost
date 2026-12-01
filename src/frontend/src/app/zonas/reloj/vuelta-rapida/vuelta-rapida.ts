@@ -40,7 +40,10 @@ export class VueltaRapidaPantalla implements OnInit, OnDestroy {
   protected readonly carrera = inject(Carrera);
 
   /** Destello del reloj al cerrar una vuelta */
-  protected readonly aviso = inject(AvisoSector).aviso;
+  private readonly avisos = inject(AvisoSector);
+  protected readonly aviso = this.avisos.aviso;
+  /** Cambia en cada aviso: reinicia la animación aunque dos vueltas seguidas den el mismo color (PS-82/90) */
+  protected readonly secuencia = this.avisos.secuencia;
 
   /** Texto del aviso para lectores de pantalla: el destello y la forma son solo visuales */
   protected readonly textoAviso = computed(() => {

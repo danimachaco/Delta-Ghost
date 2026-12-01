@@ -1,15 +1,19 @@
 <div class="esfera" [class.terminado]="modo.estado() === 'terminado'">
   <!-- Destello al cerrar una vuelta: morado si es tu mejor vuelta, verde si mejoras la anterior,
-       rojo si no (PS-49/68). La flecha o la estrella dicen lo mismo con la forma (PS-59). -->
+       rojo si no (PS-49/68). La flecha o la estrella dicen lo mismo con la forma (PS-59).
+       El @for por `secuencia` recrea el destello en cada vuelta, así se ve aunque dos vueltas
+       seguidas den el mismo color (PS-82/90). -->
   @if (aviso(); as resultado) {
-    <div
-      class="destello"
-      [class.destello-mejor]="resultado === 'mejor'"
-      [class.destello-peor]="resultado === 'peor'"
-      [class.destello-morado]="resultado === 'morado'"
-      aria-hidden="true"
-    ></div>
-    <app-flecha-sector class="flecha" [resultado]="resultado" />
+    @for (id of [secuencia()]; track id) {
+      <div
+        class="destello"
+        [class.destello-mejor]="resultado === 'mejor'"
+        [class.destello-peor]="resultado === 'peor'"
+        [class.destello-morado]="resultado === 'morado'"
+        aria-hidden="true"
+      ></div>
+      <app-flecha-sector class="flecha" [resultado]="resultado" />
+    }
   }
   <p class="solo-lector" aria-live="assertive">{{ textoAviso() }}</p>
 
