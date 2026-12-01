@@ -65,6 +65,10 @@ public class RutaService {
      * También la usa CarreraService para los puntos de las carreras.
      */
     static void comprobarTiempos(List<PuntoDto> puntos) {
+        // Con 0 segundos sería el récord imbatible de la ruta (PS-85)
+        if (puntos.get(puntos.size() - 1).tiempoSegundos() <= 0 && puntos.get(0).tiempoSegundos() <= 0) {
+            throw new DatosRutaIncorrectosException("El tiempo total tiene que ser mayor que 0");
+        }
         for (int i = 1; i < puntos.size(); i++) {
             if (puntos.get(i).tiempoSegundos() < puntos.get(i - 1).tiempoSegundos()) {
                 throw new DatosRutaIncorrectosException(

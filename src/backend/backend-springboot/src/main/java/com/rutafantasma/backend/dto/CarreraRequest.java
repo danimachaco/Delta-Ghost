@@ -12,5 +12,5 @@ import jakarta.validation.constraints.Size;
  */
 public record CarreraRequest(
         @NotNull(message = "La carrera necesita puntos")
-        @Size(min = 2, message = "La carrera necesita al menos 2 puntos") List<@Valid @NotNull PuntoDto> puntos) {
+        @Size(min = 2, message = "La carrera necesita al menos 2 puntos") List<@Valid @NotNull(message = "El punto no puede estar vacío") PuntoDto> puntos) {
 }
