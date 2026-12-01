@@ -71,14 +71,14 @@
 }
 
 @if (!demo()) {
-  <!-- TEMPORAL: botones de prueba de los avisos (ver prueba-avisos.ts para quitarlos) -->
-  <app-prueba-avisos />
-
   @if (enCurso()) {
     <!-- Mientras se corre no hay enlace de salir, para no abandonar la carrera sin querer -->
     <button type="button" class="terminar" (click)="terminar()">Terminar</button>
   } @else {
-    <button type="button" class="finalizar" (click)="finalizar()">Ver resumen</button>
+    <!-- PS-90: el resumen solo tiene sentido con una carrera terminada que tenga sectores -->
+    @if (hayResumen()) {
+      <button type="button" class="finalizar" (click)="finalizar()">Ver resumen</button>
+    }
     @if (carrera.estado() === 'terminada') {
       <a class="otra" routerLink="/reloj/fin">Ver resultado</a>
       <a class="otra" routerLink="/reloj/elegir">Correr otra vez</a>
