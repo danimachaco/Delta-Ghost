@@ -1,5 +1,6 @@
 package com.rutafantasma.backend.servicio;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -10,6 +11,7 @@ import com.rutafantasma.backend.dto.AuthResponse;
 import com.rutafantasma.backend.dto.LoginRequest;
 import com.rutafantasma.backend.dto.RegistroRequest;
 import com.rutafantasma.backend.dto.UsuarioResponse;
+import com.rutafantasma.backend.excepcion.ContrasenaDemasiadoLargaException;
 import com.rutafantasma.backend.excepcion.CredencialesIncorrectasException;
 import com.rutafantasma.backend.excepcion.EmailYaRegistradoException;
 import com.rutafantasma.backend.modelo.Usuario;
@@ -34,6 +36,10 @@ public class AuthService {
         String email = normalizar(peticion.email());
         if (usuarios.existsByEmailIgnoreCase(email)) {
             throw new EmailYaRegistradoException();
+        }
+        // BCrypt solo admite 72 bytes, y letras como la ñ o los emojis ocupan más de uno (PS-85)
+        if (peticion.password().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new ContrasenaDemasiadoLargaException();
         }
         // Se guarda el hash, nunca la contraseña tal cual
         Usuario nuevo = new Usuario(peticion.nombre().trim(), email, cifrador.encode(peticion.password()));
