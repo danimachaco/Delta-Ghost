@@ -91,6 +91,8 @@ describe('VueltaRapidaPantalla', () => {
     expect(texto('.mejor-vuelta')).toBe('—');
     expect(boton('terminar')).toBeTruthy();
     expect(el.querySelector('.salir')).toBeNull();
+    // PS-89: el título sigue ahí para los lectores de pantalla
+    expect(el.querySelector('h1')?.textContent).toBe('Vuelta rápida');
   });
 
   it('tras varias vueltas enseña la mejor y cómo fue la última, con su color', async () => {

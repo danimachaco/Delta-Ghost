@@ -84,6 +84,13 @@ describe('RelojInicio', () => {
     expect(component).toBeTruthy();
   });
 
+  it('PS-89: tiene un título para los lectores de pantalla', async () => {
+    expect(el.querySelector('h1')?.textContent).toBe('Reloj');
+    fixture.componentRef.setInput('demo', true);
+    await fixture.whenStable();
+    expect(el.querySelector('h1')?.textContent).toBe('Demo del reloj');
+  });
+
   it('muestra el tiempo de la carrera como mm:ss, los km y la diferencia con la sombra', () => {
     expect(el.querySelector('.tiempo')?.textContent).toBe('12:34');
     expect(el.querySelector('.km')?.textContent).toBe('km 2,3');

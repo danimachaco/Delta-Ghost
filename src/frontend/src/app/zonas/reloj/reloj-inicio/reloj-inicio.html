@@ -1,3 +1,6 @@
+<!-- PS-89: título de la pantalla para los lectores de pantalla (en la esfera no cabe) -->
+<h1 class="solo-lector">{{ demo() ? 'Demo del reloj' : 'Reloj' }}</h1>
+
 <!-- PS-81: en modo demo el marco dibuja un bisel alrededor de la esfera; si no, es invisible -->
 <app-marco-reloj [activo]="demo()">
   <div class="esfera" [class.mejor]="vasMejor()" [class.peor]="vasPeor()">

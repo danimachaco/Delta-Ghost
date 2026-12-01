@@ -34,6 +34,8 @@
 
     @case ('en-curso') {
       <div class="datos">
+        <!-- PS-89: la pantalla sigue teniendo título mientras se corre (solo para lectores) -->
+        <h1 class="solo-lector">Vuelta rápida</h1>
         <span class="etiqueta">Vuelta {{ modo.numeroVuelta() }}</span>
         <span class="tiempo">{{ tiempoVuelta() }}</span>
         <dl class="cifras">
