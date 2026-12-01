@@ -91,6 +91,8 @@ describe('VueltaRapidaPantalla', () => {
     expect(texto('.mejor-vuelta')).toBe('—');
     expect(boton('terminar')).toBeTruthy();
     expect(el.querySelector('.salir')).toBeNull();
+    // PS-89: el título sigue ahí para los lectores de pantalla
+    expect(el.querySelector('h1')?.textContent).toBe('Vuelta rápida');
   });
 
   it('tras varias vueltas enseña la mejor y cómo fue la última, con su color', async () => {
@@ -119,6 +121,24 @@ describe('VueltaRapidaPantalla', () => {
     expect(el.querySelector('.destello.destello-morado')).not.toBeNull();
     expect(el.querySelector('app-flecha-sector.morado')).not.toBeNull();
     expect(texto('[aria-live="assertive"]')).toBe('Vuelta 2: 1:33,0. ¡Tu vuelta más rápida!');
+  });
+
+  it('PS-90: dos vueltas seguidas del mismo color vuelven a lanzar el destello', async () => {
+    exito(lectura(0, T0));
+    await actualizar();
+    modo.empezar(T0);
+    let t = vuelta(T0, 90);
+    t = vuelta(t, 95); // peor que la anterior → rojo
+    await actualizar();
+    const primero = el.querySelector('.destello.destello-peor');
+    expect(primero).not.toBeNull();
+
+    vuelta(t, 97); // otra vez peor → rojo
+    await actualizar();
+    const segundo = el.querySelector('.destello.destello-peor');
+    // Es un elemento nuevo: su animación empieza de cero aunque el color sea el mismo
+    expect(segundo).not.toBeNull();
+    expect(segundo).not.toBe(primero);
   });
 
   it('al terminar enseña todas las vueltas con la mejor marcada en texto', async () => {

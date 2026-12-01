@@ -1,4 +1,12 @@
-<div #mapa class="mapa" role="img" aria-label="Mapa del recorrido coloreado por sectores"></div>
+<!-- PS-89: "group" y no "img": Leaflet mete dentro los botones de zoom y el enlace de
+     OpenStreetMap, y una imagen no puede tener controles (el lector de pantalla los ocultaría).
+     El resultado de cada sector también está en texto en el resumen. -->
+<div
+  #mapa
+  class="mapa"
+  role="group"
+  aria-label="Mapa del recorrido coloreado por sectores"
+></div>
 
 <p class="leyenda">
   <span class="mejor">▬ Mejor que la sombra</span>

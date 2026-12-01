@@ -7,11 +7,20 @@ import {
 } from '../../compartido/utilidades/sombra';
 import { PosicionGps } from '../modelos/punto-gps';
 import { PuntoGps, Ruta } from '../modelos/ruta';
-import { Sombra } from '../modelos/sombra';
+import { ResultadoSector, Sombra } from '../modelos/sombra';
+import { AvisoSector } from './aviso-sector';
 import { Calculo } from './calculo';
 import { Cronometro } from './cronometro';
 import { Gps } from './gps';
 import { PantallaEncendida } from './pantalla-encendida';
+import { ComparacionSectores, Sectores } from './sectores';
+
+/**
+ * Segundos sin lecturas del GPS a partir de los cuales se da por hecho que estás parado (o sin
+ * señal) y la diferencia con la sombra vuelve a crecer con el reloj (PS-90). El GPS da una
+ * lectura por segundo, así que mientras corres nunca se llega a este margen.
+ */
+export const MARGEN_SIN_LECTURAS_S = 2;
 
 /**
  * Metros que pueden faltar para dar la meta por alcanzada. El GPS casi nunca da una lectura
@@ -31,6 +40,8 @@ export type EstadoCarrera = 'sin-carrera' | 'en-curso' | 'terminada';
  *   tu distancia sale de tus puntos GPS filtrados (PS-32) y el servicio Calculo (PS-31);
  *   la de la sombra, de sus puntos y el tiempo del cronómetro (PS-38).
  * - Mantiene la pantalla encendida mientras se corre (PS-46).
+ * - Al terminar cada sector lo compara con la sombra (PS-48) y lanza el destello verde o rojo
+ *   del reloj (PS-49). Hasta la PS-90 esto solo pasaba en la demo, no en una carrera de verdad.
  *
  * Es un servicio de toda la app porque la carrera se empieza en la pantalla
  * "Elige ruta" y sigue viva en la pantalla del reloj, que solo lee sus datos.
@@ -41,6 +52,17 @@ export class Carrera {
   private readonly gps = inject(Gps);
   private readonly calculo = inject(Calculo);
   private readonly pantalla = inject(PantallaEncendida);
+  private readonly sectores = inject(Sectores);
+  private readonly avisos = inject(AvisoSector);
+
+  /** Comparación por sectores de la carrera en curso (null si no se empezó con iniciar()) */
+  private comparacion: ComparacionSectores | null = null;
+
+  /**
+   * Segundos de carrera (con decimales) de tu última lectura del GPS. La diferencia con la
+   * sombra se calcula en ese momento, que es cuando se sabe dónde estabas (PS-90).
+   */
+  private readonly tiempoUltimaLectura = signal(0);
 
   readonly estado = signal<EstadoCarrera>('sin-carrera');
   /** Ruta que se está corriendo */
@@ -51,6 +73,8 @@ export class Carrera {
   readonly segundos = this.cronometro.segundos;
   /** Tus puntos GPS en esta carrera, con los segundos en los que pasaste por cada uno */
   readonly puntos = signal<PuntoGps[]>([]);
+  /** Sectores que ya has terminado, con tu tiempo y el de la sombra (para el resumen, PS-50) */
+  readonly sectoresTerminados = signal<readonly ResultadoSector[]>([]);
 
   /** Metros desde la salida hasta cada punto de la sombra (se calcula una vez por carrera) */
   private readonly acumuladasSombra = computed(() =>
@@ -86,9 +110,15 @@ export class Carrera {
   });
 
   /**
-   * Diferencia con la sombra en segundos: tu tiempo menos el que tardó la sombra en llegar
-   * a donde estás tú. Negativo = vas por delante (mejor); positivo = vas por detrás.
-   * Es null si no hay carrera.
+   * Diferencia con la sombra en segundos: lo que tardaste tú en llegar a donde te vio el GPS
+   * por última vez menos lo que tardó la sombra en llegar a ese mismo sitio.
+   * Negativo = vas por delante (mejor); positivo = vas por detrás. Es null si no hay carrera.
+   *
+   * PS-90: antes se restaba el tiempo de AHORA, que avanza cada milisegundo, mientras que tu
+   * distancia solo cambia con cada lectura del GPS (una por segundo). La diferencia subía en
+   * diente de sierra hasta 1 s y bajaba de golpe en cada lectura, y el reloj saltaba de verde a
+   * rojo sin parar cuando ibas cerca de la sombra. Si pasan más de MARGEN_SIN_LECTURAS_S sin
+   * lecturas (estás parado o sin señal), la diferencia vuelve a crecer con el reloj.
    */
   readonly diferencia = computed<number | null>(() => {
     const sombra = this.sombra();
@@ -98,7 +128,9 @@ export class Carrera {
       this.acumuladasSombra(),
       this.distanciaMetros(),
     );
-    return this.tiempoActual() - tiempoSombra;
+    const ultima = this.tiempoUltimaLectura();
+    const sinLecturas = Math.max(0, this.tiempoActual() - ultima - MARGEN_SIN_LECTURAS_S);
+    return ultima + sinLecturas - tiempoSombra;
   });
 
   /** Última posición añadida, para no añadir la misma dos veces */
@@ -125,6 +157,12 @@ export class Carrera {
     const salida = this.gps.posicionValida();
     this.ultimaPosicion = salida;
     this.puntos.set(salida ? [aPunto(salida, 0)] : []);
+    this.tiempoUltimaLectura.set(0);
+    this.sectoresTerminados.set([]);
+    // Sectores: los que manda el backend con la sombra o, si no hay, la ruta dividida en 3
+    this.comparacion = sombra.sectores?.length
+      ? this.sectores.comparar(ruta.puntos, sombra.puntos, sombra.sectores)
+      : this.sectores.comparar(ruta.puntos, sombra.puntos);
     this.gps.iniciar();
     this.cronometro.reiniciar();
     this.cronometro.iniciar();
@@ -145,8 +183,28 @@ export class Carrera {
       const anterior = puntos.at(-1)?.tiempoSegundos ?? 0;
       return [...puntos, aPunto(posicion, Math.max(anterior, this.segundos()))];
     });
+    this.tiempoUltimaLectura.set(this.tiempoActual());
+    this.comprobarSectores();
     if (this.completada()) {
       this.terminar();
+    }
+  }
+
+  /**
+   * Lanza el destello verde o rojo por cada sector que se acaba de terminar (PS-48/49).
+   * La demo (PS-81) prepara la carrera sin iniciar() y compara los sectores por su cuenta,
+   * así que en ella `comparacion` es null y no se avisa dos veces.
+   */
+  private comprobarSectores(): void {
+    if (!this.comparacion) return;
+    // Si la meta se da por alcanzada con unos metros de margen, se cuenta la meta exacta
+    const metros = this.completada() ? this.distanciaRutaMetros() : this.distanciaMetros();
+    const terminados = this.comparacion.actualizar(metros, this.tiempoActual());
+    for (const resultado of terminados) {
+      this.avisos.avisar(resultado.color === 'verde' ? 'mejor' : 'peor');
+    }
+    if (terminados.length > 0) {
+      this.sectoresTerminados.set([...this.comparacion.resultados]);
     }
   }
 
@@ -170,6 +228,9 @@ export class Carrera {
     this.sombra.set(null);
     this.puntos.set([]);
     this.ultimaPosicion = null;
+    this.tiempoUltimaLectura.set(0);
+    this.sectoresTerminados.set([]);
+    this.comparacion = null;
     this.estado.set('sin-carrera');
   }
 

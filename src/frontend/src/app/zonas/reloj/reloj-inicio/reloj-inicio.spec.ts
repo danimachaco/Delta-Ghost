@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { ResultadoSector } from '../../../core/modelos/sombra';
 import { AvisoSector } from '../../../core/servicios/aviso-sector';
 import { Carrera, EstadoCarrera } from '../../../core/servicios/carrera';
 import { CarreraService } from '../../../core/servicios/carreras';
@@ -21,8 +22,20 @@ describe('RelojInicio', () => {
     progresoTu: signal(0.44),
     progresoSombra: signal(0.4),
     diferencia: signal<number | null>(-2.4),
+    ruta: signal<{ nombre: string } | null>({ nombre: 'Circuito del parque' }),
+    sectoresTerminados: signal<readonly ResultadoSector[]>([]),
     terminar: vi.fn(),
   };
+
+  /** Un sector terminado: tú en `tuyo` segundos y la sombra en `sombra` */
+  const sector = (numero: number, tuyo: number, sombra: number): ResultadoSector => ({
+    numero,
+    tiempoCorredor: tuyo,
+    tiempoSombra: sombra,
+    diferenciaSector: tuyo - sombra,
+    diferenciaAcumulada: tuyo - sombra,
+    color: tuyo <= sombra ? 'verde' : 'rojo',
+  });
 
   /** Bloqueo de pantalla falso (PS-46) */
   const pantalla = { estado: signal<EstadoPantalla>('activo') };
@@ -45,6 +58,7 @@ describe('RelojInicio', () => {
     carrera.progresoTu.set(0.44);
     carrera.progresoSombra.set(0.4);
     carrera.diferencia.set(-2.4);
+    carrera.sectoresTerminados.set([]);
     carrera.terminar.mockClear();
     pantalla.estado.set('activo');
 
@@ -68,6 +82,13 @@ describe('RelojInicio', () => {
 
   it('se crea', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('PS-89: tiene un título para los lectores de pantalla', async () => {
+    expect(el.querySelector('h1')?.textContent).toBe('Reloj');
+    fixture.componentRef.setInput('demo', true);
+    await fixture.whenStable();
+    expect(el.querySelector('h1')?.textContent).toBe('Demo del reloj');
   });
 
   it('muestra el tiempo de la carrera como mm:ss, los km y la diferencia con la sombra', () => {
@@ -251,14 +272,9 @@ describe('RelojInicio', () => {
       expect(anuncio()).toBe('Sector morado: el más rápido de todos los corredores');
     });
 
-    it('los botones de prueba lanzan los avisos', async () => {
-      (el.querySelector('.prueba .verde') as HTMLButtonElement).click();
-      await actualizar();
-      expect(el.querySelector('.destello-mejor')).not.toBeNull();
-
-      (el.querySelector('.prueba .morado') as HTMLButtonElement).click();
-      await actualizar();
-      expect(el.querySelector('.destello-morado')).not.toBeNull();
+    it('PS-90: ya no hay botones de prueba; los avisos los lanza la carrera', () => {
+      expect(el.querySelector('.prueba')).toBeNull();
+      expect(el.textContent).not.toContain('Prueba (temporal)');
     });
   });
 
@@ -267,14 +283,33 @@ describe('RelojInicio', () => {
       expect(el.querySelector('.finalizar')).toBeNull();
     });
 
-    it('al terminar, Ver resumen guarda la carrera y abre el resumen', async () => {
+    it('PS-90: sin carrera no ofrece un resumen (antes enseñaba una carrera de ejemplo)', async () => {
+      carrera.estado.set('sin-carrera');
+      await actualizar();
+      expect(el.querySelector('.finalizar')).toBeNull();
+    });
+
+    it('PS-90: una carrera terminada sin ningún sector acabado no tiene resumen', async () => {
+      carrera.estado.set('terminada');
+      await actualizar();
+      expect(el.querySelector('.finalizar')).toBeNull();
+    });
+
+    it('al terminar, Ver resumen guarda la carrera de verdad con sus sectores y abre el resumen', async () => {
+      carrera.sectoresTerminados.set([sector(1, 148, 150), sector(2, 158, 155)]);
       carrera.estado.set('terminada');
       await actualizar();
       const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
 
       (el.querySelector('.finalizar') as HTMLButtonElement).click();
 
-      expect(TestBed.inject(CarreraService).ultimaCarrera()).not.toBeNull();
+      expect(TestBed.inject(CarreraService).ultimaCarrera()).toEqual({
+        rutaNombre: 'Circuito del parque',
+        sectores: [
+          { indice: 1, tiempoSegundos: 148, sombraSegundos: 150 },
+          { indice: 2, tiempoSegundos: 158, sombraSegundos: 155 },
+        ],
+      });
       expect(navegar).toHaveBeenCalledWith('/app/resumen');
     });
   });
