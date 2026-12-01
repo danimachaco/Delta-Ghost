@@ -5,7 +5,14 @@
   --color-borde: #30363d;
   --color-texto: #e6edf3;
   --color-texto-suave: #8b949e;
-  --color-primario: #7c5cff; /* morado "fantasma" */
+  /* PS-89: morado más claro para que se lea como texto, enlace o borde: 5,9:1 sobre el fondo y
+     5,4:1 sobre las tarjetas (el anterior, #7c5cff, daba 4,4:1 y 4,0:1) */
+  --color-primario: #957aff; /* morado "fantasma" */
+  /* PS-89: fondo de los botones con texto blanco: 5,5:1 (con el morado claro serían 3,4:1) */
+  --color-boton: #6a4ce8;
+  /* PS-89: borde de los campos de formulario: 3,8:1 sobre las tarjetas (el normal da 1,4:1 y no
+     deja ver dónde está el campo; WCAG 1.4.11 pide 3:1) */
+  --color-borde-control: #6e7681;
   --color-mejor: #2ecc71; /* sector en verde: vas mejor */
   --color-peor: #e74c3c; /* sector en rojo: vas peor */
   --color-morado: #d04dff; /* sector morado: el más rápido de todos los corredores */
@@ -33,4 +40,14 @@ body {
 
 a {
   color: inherit;
+}
+
+/*
+ * PS-89: foco visible igual en toda la app al moverse con el teclado (WCAG 2.4.7). Antes cada
+ * pantalla dependía del marco por defecto del navegador, distinto en cada uno. Las pantallas que
+ * tienen su propio estilo de foco lo mantienen (sus reglas son más concretas que esta).
+ */
+:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
 }

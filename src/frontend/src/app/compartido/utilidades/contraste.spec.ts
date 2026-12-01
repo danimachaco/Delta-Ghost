@@ -6,10 +6,13 @@ import { CONTRASTE_GRAFICO, CONTRASTE_TEXTO, contraste, luminancia, rgb } from '
  * si el color nuevo no tiene contraste suficiente.
  */
 const PALETA: Record<string, string> = {
+  '--color-fondo': '#0d1117',
   '--color-superficie': '#161b22',
   '--color-texto': '#e6edf3',
   '--color-texto-suave': '#8b949e',
-  '--color-primario': '#7c5cff',
+  '--color-primario': '#957aff',
+  '--color-boton': '#6a4ce8',
+  '--color-borde-control': '#6e7681',
   '--color-mejor': '#2ecc71',
   '--color-peor': '#e74c3c',
   '--color-morado': '#d04dff',
@@ -74,7 +77,12 @@ describe('contraste (WCAG)', () => {
       ['destello verde en el borde', variable('--color-mejor'), negro, CONTRASTE_GRAFICO],
       ['destello rojo en el borde', variable('--color-peor'), negro, CONTRASTE_GRAFICO],
       ['destello morado en el borde (PS-68)', variable('--color-morado'), negro, CONTRASTE_GRAFICO],
-      ['botón de prueba morado sobre el fondo', variable('--color-morado'), negro, CONTRASTE_GRAFICO],
+      [
+        'botón de prueba morado sobre el fondo',
+        variable('--color-morado'),
+        negro,
+        CONTRASTE_GRAFICO,
+      ],
     ];
 
     for (const [nombre, frente, fondo, minimo] of pares) {
@@ -82,5 +90,53 @@ describe('contraste (WCAG)', () => {
         expect(contraste(frente, fondo)).toBeGreaterThanOrEqual(minimo);
       });
     }
+  });
+
+  /**
+   * PS-89: los colores de la app del móvil (/app) y de la web (/web), sobre sus fondos de verdad
+   * (--color-fondo y las tarjetas), no sobre negro: el morado de antes pasaba sobre negro (4,9:1)
+   * pero no sobre el fondo de la app (4,4:1) ni sobre las tarjetas (4,0:1).
+   */
+  describe('colores de la app y la web (PS-89)', () => {
+    const blanco = '#ffffff';
+    const fondo = variable('--color-fondo');
+    const tarjeta = variable('--color-superficie');
+
+    const pares: [string, string, string, number][] = [
+      ['texto sobre el fondo', variable('--color-texto'), fondo, CONTRASTE_TEXTO],
+      ['texto suave sobre el fondo', variable('--color-texto-suave'), fondo, CONTRASTE_TEXTO],
+      ['enlace morado sobre el fondo', variable('--color-primario'), fondo, CONTRASTE_TEXTO],
+      ['texto morado sobre una tarjeta', variable('--color-primario'), tarjeta, CONTRASTE_TEXTO],
+      ['texto de los botones morados', blanco, variable('--color-boton'), CONTRASTE_TEXTO],
+      ['error en rojo sobre una tarjeta', variable('--color-peor'), tarjeta, CONTRASTE_TEXTO],
+      [
+        'borde de un campo sobre una tarjeta',
+        variable('--color-borde-control'),
+        tarjeta,
+        CONTRASTE_GRAFICO,
+      ],
+      [
+        'borde de un campo sobre el fondo',
+        variable('--color-borde-control'),
+        fondo,
+        CONTRASTE_GRAFICO,
+      ],
+      [
+        'marco del foco (morado) sobre el fondo',
+        variable('--color-primario'),
+        fondo,
+        CONTRASTE_GRAFICO,
+      ],
+    ];
+
+    for (const [nombre, frente, fondo2, minimo] of pares) {
+      it(`${nombre}: al menos ${minimo}:1`, () => {
+        expect(contraste(frente, fondo2)).toBeGreaterThanOrEqual(minimo);
+      });
+    }
+
+    it('el blanco sobre el morado claro NO llega: por eso los botones usan --color-boton', () => {
+      expect(contraste(blanco, variable('--color-primario'))).toBeLessThan(CONTRASTE_TEXTO);
+    });
   });
 });

@@ -1,3 +1,6 @@
+<!-- PS-89: título de la pantalla para los lectores de pantalla (en la esfera no cabe) -->
+<h1 class="solo-lector">{{ demo() ? 'Demo del reloj' : 'Reloj' }}</h1>
+
 <!-- PS-81: en modo demo el marco dibuja un bisel alrededor de la esfera; si no, es invisible -->
 <app-marco-reloj [activo]="demo()">
   <div class="esfera" [class.mejor]="vasMejor()" [class.peor]="vasPeor()">
@@ -71,14 +74,14 @@
 }
 
 @if (!demo()) {
-  <!-- TEMPORAL: botones de prueba de los avisos (ver prueba-avisos.ts para quitarlos) -->
-  <app-prueba-avisos />
-
   @if (enCurso()) {
     <!-- Mientras se corre no hay enlace de salir, para no abandonar la carrera sin querer -->
     <button type="button" class="terminar" (click)="terminar()">Terminar</button>
   } @else {
-    <button type="button" class="finalizar" (click)="finalizar()">Ver resumen</button>
+    <!-- PS-90: el resumen solo tiene sentido con una carrera terminada que tenga sectores -->
+    @if (hayResumen()) {
+      <button type="button" class="finalizar" (click)="finalizar()">Ver resumen</button>
+    }
     @if (carrera.estado() === 'terminada') {
       <a class="otra" routerLink="/reloj/fin">Ver resultado</a>
       <a class="otra" routerLink="/reloj/elegir">Correr otra vez</a>

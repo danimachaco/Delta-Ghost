@@ -2,12 +2,11 @@ import { Component, computed, effect, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FlechaSector } from '../../../compartido/componentes/flecha-sector/flecha-sector';
 import { MarcoReloj } from '../../../compartido/componentes/marco-reloj/marco-reloj/marco-reloj';
-import { PruebaAvisos } from '../../../compartido/componentes/prueba-avisos/prueba-avisos';
 import { formatearDiferencia } from '../../../compartido/utilidades/formato-tiempo';
 import { aPorcentaje } from '../../../compartido/utilidades/progreso';
+import { Carrera as CarreraResumen } from '../../../core/modelos/carrera';
 import { AvisoSector } from '../../../core/servicios/aviso-sector';
 import { Carrera } from '../../../core/servicios/carrera';
-import { CARRERA_EJEMPLO } from '../../../core/servicios/carrera-ejemplo';
 import { CarreraService } from '../../../core/servicios/carreras';
 import { PantallaEncendida } from '../../../core/servicios/pantalla-encendida';
 
@@ -19,7 +18,8 @@ import { PantallaEncendida } from '../../../core/servicios/pantalla-encendida';
  * - Avisa si el navegador no puede mantener la pantalla encendida (PS-46).
  * - Muestra el destello verde, rojo o morado al terminar un sector (PS-49 y PS-68, servicio
  *   AvisoSector), con una flecha ▲/▼ o una estrella ★ y un texto para lectores de pantalla (PS-59).
- * - "Ver resumen" guarda la carrera y abre la pantalla de resumen (PS-50).
+ * - "Ver resumen" guarda la carrera con sus sectores y abre la pantalla de resumen (PS-50).
+ *   Desde la PS-90 es la carrera de verdad (antes, una de ejemplo) y solo sale al terminar.
  * - Al acabar la carrera (en la meta o con Terminar) abre el resultado final (PS-62).
  * - Con `demo = true` (PS-81) se dibuja dentro de un marco de reloj grande que escala con la
  *   ventana, para enseñarlo en el proyector; sin botones de prueba ni enlaces de navegación.
@@ -28,7 +28,7 @@ import { PantallaEncendida } from '../../../core/servicios/pantalla-encendida';
  * mandan sobre el dato de la carrera. Así una carrera simulada (HU-40) puede mover los puntos.
  */
 @Component({
-  imports: [RouterLink, PruebaAvisos, FlechaSector, MarcoReloj],
+  imports: [RouterLink, FlechaSector, MarcoReloj],
   selector: 'app-reloj-inicio',
   styleUrl: './reloj-inicio.css',
   templateUrl: './reloj-inicio.html',
@@ -65,6 +65,11 @@ export class RelojInicio {
 
   /** Progreso de la sombra, de 0 a 1. Si es null se usa el de la carrera en curso. */
   readonly progresoSombra = input<number | null>(null);
+
+  /** true si la carrera ha terminado y tiene al menos un sector que enseñar en el resumen */
+  protected readonly hayResumen = computed(
+    () => this.carrera.estado() === 'terminada' && this.carrera.sectoresTerminados().length > 0,
+  );
 
   /** true mientras se corre; false si no hay carrera o ya ha terminado */
   protected readonly enCurso = computed(() => this.carrera.estado() === 'en-curso');
@@ -145,13 +150,17 @@ export class RelojInicio {
     this.carrera.terminar();
   }
 
-  /**
-   * Guarda la carrera y abre el resumen (PS-50).
-   * TODO: el resumen todavía usa la carrera de ejemplo. Cuando se conecten los sectores
-   * (PS-48) con la carrera en vivo, aquí se enviará la carrera real.
-   */
+  /** Guarda la carrera con el tiempo de cada sector (tuyo y de la sombra) y abre el resumen (PS-50) */
   protected finalizar(): void {
-    this.carreras.finalizar(CARRERA_EJEMPLO);
+    const resumen: CarreraResumen = {
+      rutaNombre: this.carrera.ruta()?.nombre ?? 'Carrera',
+      sectores: this.carrera.sectoresTerminados().map((s) => ({
+        indice: s.numero,
+        tiempoSegundos: s.tiempoCorredor,
+        sombraSegundos: s.tiempoSombra,
+      })),
+    };
+    this.carreras.finalizar(resumen);
     void this.router.navigateByUrl('/app/resumen');
   }
 }

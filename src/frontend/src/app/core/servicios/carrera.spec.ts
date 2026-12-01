@@ -4,7 +4,8 @@ import { Subject } from 'rxjs';
 import { PosicionGps } from '../modelos/punto-gps';
 import { PuntoGps, Ruta } from '../modelos/ruta';
 import { Sombra } from '../modelos/sombra';
-import { Carrera } from './carrera';
+import { AvisoSector } from './aviso-sector';
+import { Carrera, MARGEN_SIN_LECTURAS_S } from './carrera';
 import { Cronometro } from './cronometro';
 import { Gps } from './gps';
 import { PantallaEncendida } from './pantalla-encendida';
@@ -185,8 +186,12 @@ describe('Carrera', () => {
     it('si te quedas parado, la diferencia sigue creciendo con el tiempo', () => {
       carrera.iniciar(ruta, sombra);
       vi.advanceTimersByTime(8000);
-      expect(carrera.diferencia()).toBeCloseTo(8, 0);
+      // PS-90: los primeros MARGEN_SIN_LECTURAS_S (2 s) sin lecturas son normales con el GPS;
+      // a partir de ahí la diferencia crece con el reloj: 8 - 2 = 6 s
+      expect(carrera.diferencia()).toBeCloseTo(8 - MARGEN_SIN_LECTURAS_S, 1);
       expect(carrera.progresoSombra()).toBeCloseTo(0.08, 2);
+      vi.advanceTimersByTime(4000);
+      expect(carrera.diferencia()).toBeCloseTo(12 - MARGEN_SIN_LECTURAS_S, 1);
     });
 
     it('al llegar a la meta la carrera termina sola', () => {
@@ -256,6 +261,66 @@ describe('Carrera', () => {
     it('si no se puede empezar la carrera no la pide', () => {
       carrera.iniciar(ruta, { ...sombra, puntos: [] });
       expect(pantalla.activar).not.toHaveBeenCalled();
+    });
+  });
+  describe('PS-90: errores del reloj', () => {
+    it('la diferencia no salta entre una lectura del GPS y la siguiente', () => {
+      carrera.iniciar(ruta, sombra);
+      correr(20, 60);
+      expect(carrera.diferencia()).toBeCloseTo(-10, 1);
+      // Antes, a los 0,9 s sin lectura nueva la diferencia ya era -9,1 y bajaba de golpe después
+      vi.advanceTimersByTime(900);
+      expect(carrera.diferencia()).toBeCloseTo(-10, 1);
+      correr(0.1, 62);
+      // A los 21 s llegas a 62 m; la sombra pasó por ahí a los 31 s
+      expect(carrera.diferencia()).toBeCloseTo(21 - 31, 1);
+    });
+
+    it('al terminar cada sector lanza el destello verde o rojo en una carrera de verdad', () => {
+      const avisar = vi.spyOn(TestBed.inject(AvisoSector), 'avisar');
+      carrera.iniciar(ruta, sombra);
+      // La ruta de 3 puntos se divide en 2 sectores de 100 m; la sombra tarda 50 s en cada uno
+      correr(40, 100); // sector 1 en 40 s: mejor que la sombra
+      expect(avisar).toHaveBeenLastCalledWith('mejor');
+      correr(60, 200); // sector 2 en 60 s: peor
+      expect(avisar).toHaveBeenLastCalledWith('peor');
+      expect(avisar).toHaveBeenCalledTimes(2);
+
+      expect(
+        carrera.sectoresTerminados().map((s) => [s.numero, s.tiempoCorredor, s.tiempoSombra]),
+      ).toEqual([
+        [1, 40, 50],
+        [2, 60, 50],
+      ]);
+    });
+
+    it('usa los sectores que manda el backend con la sombra si los hay', () => {
+      const avisar = vi.spyOn(TestBed.inject(AvisoSector), 'avisar');
+      carrera.iniciar(ruta, {
+        ...sombra,
+        sectores: [{ numero: 1, puntoInicio: 0, puntoFin: 2, tiempoSegundos: 100 }],
+      });
+      correr(40, 100);
+      expect(avisar).not.toHaveBeenCalled(); // un único sector, de la salida a la meta
+      correr(40, 200);
+      expect(avisar).toHaveBeenCalledExactlyOnceWith('mejor');
+    });
+
+    it('sin iniciar() (como la demo) no compara sectores por su cuenta', () => {
+      const avisar = vi.spyOn(TestBed.inject(AvisoSector), 'avisar');
+      carrera.ruta.set(ruta);
+      carrera.sombra.set(sombra);
+      carrera.estado.set('en-curso');
+      correr(40, 100);
+      expect(avisar).not.toHaveBeenCalled();
+    });
+
+    it('descartar() olvida los sectores terminados', () => {
+      carrera.iniciar(ruta, sombra);
+      correr(40, 100);
+      expect(carrera.sectoresTerminados().length).toBe(1);
+      carrera.descartar();
+      expect(carrera.sectoresTerminados()).toEqual([]);
     });
   });
 });
