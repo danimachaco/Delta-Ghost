@@ -9,6 +9,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
+import com.rutafantasma.backend.repositorio.UsuarioRepository;
 import com.rutafantasma.backend.servicio.TokenService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,8 +30,11 @@ public class TokenInterceptor implements HandlerInterceptor {
 
     private final TokenService tokens;
 
-    public TokenInterceptor(TokenService tokens) {
+    private final UsuarioRepository usuarios;
+
+    public TokenInterceptor(TokenService tokens, UsuarioRepository usuarios) {
         this.tokens = tokens;
+        this.usuarios = usuarios;
     }
 
     @Override
@@ -43,6 +47,8 @@ public class TokenInterceptor implements HandlerInterceptor {
         String cabecera = peticion.getHeader(HttpHeaders.AUTHORIZATION);
         Optional<Long> usuarioId = cabecera != null && cabecera.startsWith(PREFIJO)
                 ? tokens.idUsuario(cabecera.substring(PREFIJO.length()).trim())
+                        // La cuenta puede haberse borrado después de crear el token (PS-85)
+                        .filter(usuarios::existsById)
                 : Optional.empty();
 
         if (usuarioId.isEmpty()) {
