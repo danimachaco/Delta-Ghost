@@ -26,7 +26,7 @@ También se puede abrir esta carpeta con IntelliJ IDEA (Open → carpeta → se 
 
 El backend se publica en **Render** con Docker (`Dockerfile` de esta carpeta y `render.yaml` en la raíz del repo) y
 la base de datos en **TiDB Cloud** (compatible con MySQL, gratis). Paso a paso en [docs/despliegue.md](../../../docs/despliegue.md).
-`GET /api/salud` responde `{"estado":"ok"}` para comprobar que está vivo.
+`GET /api/salud` responde `{"estado":"ok"}` para comprobar que está vivo y `GET /api/salud/bd` comprueba también la base de datos (`503` si no responde).
 
 ## Probar la app completa en local (registro e inicio de sesión)
 

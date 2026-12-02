@@ -17,6 +17,9 @@ services:
       paths:
         - src/backend/backend-springboot/**
     envVars:
+      # Perfil de producción: exige las variables secretas y la conexión cifrada con la base de datos (PS-84)
+      - key: SPRING_PROFILES_ACTIVE
+        value: produccion
       # Datos de la base de datos en la nube (TiDB Cloud, compatible con MySQL). Se rellenan a mano en Render,
       # nunca en el repositorio. Ejemplo de URL:
       # jdbc:mysql://gateway01.eu-central-1.prod.aws.tidbcloud.com:4000/ruta_fantasma?createDatabaseIfNotExist=true&sslMode=VERIFY_IDENTITY&enabledTLSProtocols=TLSv1.2,TLSv1.3&serverTimezone=Europe/Madrid
