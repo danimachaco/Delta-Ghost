@@ -27,10 +27,10 @@ export class Rutas {
    * Sombra de una ruta con el tiempo de cada sector → GET /api/rutas/{id}/sombra?tipo=…
    * Sin tipo (o con MEJOR) devuelve la mejor marca; ULTIMA y ORIGINAL se piden con `?tipo=` (PS-70).
    */
-  sombra(id: string, tipo: TipoSombra = 'MEJOR'): Observable<Sombra> {
+  sombra(id: string, tipo: TipoSombra = 'MEJOR', corredorId?: string): Observable<Sombra> {
     return this.api.get<Sombra>(
       `rutas/${encodeURIComponent(id)}/sombra`,
-      tipo === 'MEJOR' ? undefined : { tipo },
+      tipo === 'MEJOR' ? undefined : corredorId ? { tipo, corredorId } : { tipo },
     );
   }
 

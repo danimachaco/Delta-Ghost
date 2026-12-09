@@ -25,8 +25,10 @@ export interface SectorSombra extends Sector {
  *  - `MEJOR`: tu mejor marca en la ruta (la de siempre, por defecto).
  *  - `ULTIMA`: tu última carrera en la ruta, aunque no sea la mejor.
  *  - `ORIGINAL`: la grabación con la que se creó la ruta.
+ *  - `RECORD`: la mejor marca de todos los corredores (PS-64).
+ *  - `CORREDOR`: la mejor marca de un corredor concreto del ranking, para retarle (PS-99).
  */
-export type TipoSombra = 'MEJOR' | 'ULTIMA' | 'ORIGINAL';
+export type TipoSombra = 'MEJOR' | 'ULTIMA' | 'ORIGINAL' | 'RECORD' | 'CORREDOR';
 
 /** Sombra de una ruta → GET /api/rutas/{id}/sombra?tipo=… */
 export interface Sombra {
@@ -36,6 +38,8 @@ export interface Sombra {
    * no lo envía y devuelve siempre la mejor marca.
    */
   tipo?: TipoSombra;
+  /** De quién es la sombra (PS-70). Sirve para enseñar a quién retas */
+  usuario?: { id: string; nombre: string };
   /** Carrera que es la mejor marca, o null si la sombra es la propia grabación de la ruta */
   carreraId: string | null;
   tiempoTotalSegundos: number;

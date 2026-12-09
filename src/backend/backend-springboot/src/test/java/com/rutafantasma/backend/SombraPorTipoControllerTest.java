@@ -233,12 +233,34 @@ class SombraPorTipoControllerTest {
         sombra(ana, "?tipo=FANTASMA")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error")
-                        .value("El tipo de sombra \"FANTASMA\" no existe: usa MEJOR, ULTIMA, ORIGINAL, RECORD o AMIGO"));
+                        .value("El tipo de sombra \"FANTASMA\" no existe: usa MEJOR, ULTIMA, ORIGINAL, RECORD, AMIGO o CORREDOR"));
     }
 
     @Test
     void quienNoPuedeVerLaRutaRecibe404YSinToken401() throws Exception {
         sombra(eva, "?tipo=RECORD").andExpect(status().isNotFound());
         mvc.perform(get("/api/rutas/" + rutaId + "/sombra?tipo=RECORD")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void sePuedeRetarACualquierCorredorDelRanking() throws Exception {
+        // PS-99: Luis ve la ruta (es amigo de Ana) y reta a cualquiera del ranking, aquí a la propia Ana
+        String carreraAna = correr(ana, 235);
+        sombra(luis, "?tipo=CORREDOR&corredorId=" + id(ana))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tipo").value("CORREDOR"))
+                .andExpect(jsonPath("$.usuario.nombre").value("Ana"))
+                .andExpect(jsonPath("$.carreraId").value(carreraAna))
+                .andExpect(jsonPath("$.tiempoTotalSegundos").value(235));
+    }
+
+    @Test
+    void retarNecesitaUnCorredorQueHayaCorridoLaRuta() throws Exception {
+        sombra(luis, "?tipo=CORREDOR")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Para retar a un corredor indica cuál con &corredorId="));
+        sombra(ana, "?tipo=CORREDOR&corredorId=" + id(eva))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("Ese corredor todavía no ha corrido esta ruta"));
     }
 }

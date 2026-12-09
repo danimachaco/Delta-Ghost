@@ -28,7 +28,8 @@ public class SombraController {
 
     @GetMapping("/api/rutas/{rutaId}/sombra")
     public SombraResponse obtener(@RequestAttribute(TokenInterceptor.USUARIO_ID) Long usuarioId, @PathVariable Long rutaId,
-            @RequestParam(required = false) String tipo, @RequestParam(required = false) Long amigoId) {
-        return servicio.obtener(usuarioId, rutaId, TipoSombra.desde(tipo), amigoId);
+            @RequestParam(required = false) String tipo, @RequestParam(required = false) Long amigoId,
+            @RequestParam(required = false) Long corredorId) {
+        return servicio.obtener(usuarioId, rutaId, TipoSombra.desde(tipo), amigoId, corredorId);
     }
 }

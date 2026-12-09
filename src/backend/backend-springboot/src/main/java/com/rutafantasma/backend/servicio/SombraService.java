@@ -38,12 +38,19 @@ public class SombraService {
         this.amistades = amistades;
     }
 
-    /**
-     * Sombra del tipo pedido.
-     * @param amigoId solo para el tipo AMIGO: el usuario contra cuya mejor marca quieres correr
-     */
+    /** Sombra del tipo pedido (sin corredor concreto) */
     @Transactional(readOnly = true)
     public SombraResponse obtener(Long usuarioId, Long rutaId, TipoSombra tipo, Long amigoId) {
+        return obtener(usuarioId, rutaId, tipo, amigoId, null);
+    }
+
+    /**
+     * Sombra del tipo pedido.
+     * @param amigoId    solo para el tipo AMIGO: el amigo contra cuya mejor marca quieres correr
+     * @param corredorId solo para el tipo CORREDOR (PS-99): cualquier corredor que ya haya corrido la ruta
+     */
+    @Transactional(readOnly = true)
+    public SombraResponse obtener(Long usuarioId, Long rutaId, TipoSombra tipo, Long amigoId, Long corredorId) {
         // La ven el dueño y sus amigos; para los demás la ruta no existe (404)
         Ruta ruta = acceso.visible(usuarioId, rutaId);
 
@@ -58,6 +65,7 @@ public class SombraService {
             // La más rápida de todos: el primero del ranking (PS-64)
             case RECORD -> marcas.mejorPorCorredor(ruta).get(0);
             case AMIGO -> marcaDeAmigo(marcas.mejorPorCorredor(ruta), usuarioId, amigoId);
+            case CORREDOR -> marcaDeCorredor(marcas.mejorPorCorredor(ruta), corredorId);
         };
 
         List<PuntoDto> puntos = marca.puntos(ruta);
@@ -81,6 +89,15 @@ public class SombraService {
         }
         return mejorDe(mejores, amigoId)
                 .orElseThrow(() -> new SombraNoDisponibleException("Tu amigo todavía no ha corrido esta ruta"));
+    }
+
+    /** PS-99: la mejor marca de un corredor del ranking de la ruta (para retarle desde el ranking) */
+    private static Marca marcaDeCorredor(List<Marca> mejores, Long corredorId) {
+        if (corredorId == null) {
+            throw new TipoSombraIncorrectoException("Para retar a un corredor indica cuál con &corredorId=");
+        }
+        return mejorDe(mejores, corredorId)
+                .orElseThrow(() -> new SombraNoDisponibleException("Ese corredor todavía no ha corrido esta ruta"));
     }
 
     private static Optional<Marca> mejorDe(List<Marca> mejores, Long usuarioId) {

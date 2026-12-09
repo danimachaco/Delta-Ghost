@@ -150,3 +150,58 @@ h2 {
   outline: 2px solid var(--color-texto);
   outline-offset: 2px;
 }
+
+/* ---- PS-99/100: podio, leyenda local y retos ---- */
+.puesto {
+  font-size: 1.4rem;
+  text-align: center;
+}
+
+.leyenda {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid #b8860b;
+  border-radius: var(--radio);
+  background: linear-gradient(135deg, rgb(245 179 1 / 16%), rgb(245 179 1 / 4%));
+}
+
+.leyenda.tuya {
+  border-width: 2px;
+}
+
+.corona {
+  font-size: 1.8rem;
+}
+
+.texto-leyenda {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.etiqueta-leyenda {
+  margin-left: 4px;
+}
+
+.retar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--color-primario);
+  border-radius: 999px;
+  color: var(--color-primario);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.retar:hover,
+.retar:focus-visible {
+  background: rgb(155 135 245 / 12%);
+}

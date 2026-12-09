@@ -17,10 +17,13 @@ import com.rutafantasma.backend.excepcion.TipoSombraIncorrectoException;
  * <ul>
  * <li>{@code RECORD}: la mejor marca de todos los corredores de la ruta (el primero del ranking).</li>
  * <li>{@code AMIGO}: la mejor marca de un amigo concreto, indicado con {@code &amigoId=}.</li>
+ * <li>{@code CORREDOR}: la mejor marca de cualquier corredor del ranking de la ruta, indicado con
+ * {@code &corredorId=} (PS-99: "retar" a alguien desde el ranking). No hace falta ser su amigo: su tiempo
+ * ya se ve en el ranking y la ruta es visible para ti.</li>
  * </ul>
  */
 public enum TipoSombra {
-    MEJOR, ULTIMA, ORIGINAL, RECORD, AMIGO;
+    MEJOR, ULTIMA, ORIGINAL, RECORD, AMIGO, CORREDOR;
 
     /** Convierte el texto de la URL ("ultima", "RECORD"…) en un tipo; sin tipo es MEJOR. Si no existe responde 400. */
     public static TipoSombra desde(String texto) {
@@ -31,6 +34,6 @@ public enum TipoSombra {
                 .filter(t -> t.name().equals(texto.trim().toUpperCase(Locale.ROOT)))
                 .findFirst()
                 .orElseThrow(() -> new TipoSombraIncorrectoException(
-                        "El tipo de sombra \"" + texto + "\" no existe: usa MEJOR, ULTIMA, ORIGINAL, RECORD o AMIGO"));
+                        "El tipo de sombra \"" + texto + "\" no existe: usa MEJOR, ULTIMA, ORIGINAL, RECORD, AMIGO o CORREDOR"));
     }
 }

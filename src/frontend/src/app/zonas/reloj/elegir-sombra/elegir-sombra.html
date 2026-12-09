@@ -1,4 +1,4 @@
-<div class="esfera">
+<div class="esfera" [class.con-reto]="reto()">
   <!-- PS-90: cuenta atrás de la salida (3, 2, 1) encima de la esfera -->
   @if (cuenta(); as numero) {
     <div class="cuenta" role="status" aria-live="assertive">

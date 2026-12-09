@@ -337,4 +337,34 @@ describe('ElegirSombra', () => {
       ]);
     });
   });
+
+  describe('PS-99: reto desde el ranking', () => {
+    async function abrirReto(url: string): Promise<void> {
+      harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl(url, ElegirSombra);
+      el = harness.routeNativeElement!;
+      servidor.expectOne({ method: 'GET', url: base }).flush(ruta);
+      servidor.expectOne(`${base}/sectores/mejores`).flush({ error: 'No' }, noEncontrado);
+      await actualizar();
+    }
+
+    it('retar a un corredor pide su sombra, la pone arriba y la deja elegida', async () => {
+      await abrirReto('/reloj/sombra?ruta=7&reto=CORREDOR&corredor=12&nombre=Luis');
+      servidor
+        .expectOne(`${base}/sombra?tipo=CORREDOR&corredorId=12`)
+        .flush(sombra(1450, 'CORREDOR'));
+      await responderSombras();
+      expect(textos()[0]).toBe('⚔️ Reto: Luis · 24:10');
+      expect(tarjetas().length).toBe(4);
+      expect(tarjetas()[0].getAttribute('aria-pressed')).toBe('true');
+      expect(el.querySelector('.esfera')?.classList).toContain('con-reto');
+    });
+
+    it('un reto con un id raro se ignora y se entra como siempre', async () => {
+      await abrirReto('/reloj/sombra?ruta=7&reto=CORREDOR&corredor=abc');
+      await responderSombras();
+      expect(tarjetas().length).toBe(3);
+      expect(tarjetas()[0].getAttribute('aria-pressed')).toBe('true');
+    });
+  });
 });

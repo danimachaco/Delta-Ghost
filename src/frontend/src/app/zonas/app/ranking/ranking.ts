@@ -9,6 +9,12 @@ import { Ranking } from '../../../core/servicios/ranking';
 /** Fila del ranking ya preparada para pintarla */
 interface FilaRanking {
   posicion: number;
+  /** 🥇🥈🥉 en el podio y "4.º", "5.º"… en el resto (PS-99) */
+  puesto: string;
+  /** Id del corredor, para retarle */
+  usuarioId: string;
+  /** true si es la leyenda local de la ruta (PS-100) */
+  esLeyenda: boolean;
   nombre: string;
   /** true si esta fila es la del usuario que ha iniciado sesión */
   esTuya: boolean;
@@ -17,6 +23,9 @@ interface FilaRanking {
   diferencia: string;
   fecha: string;
 }
+
+/** Medallas del podio (PS-99) */
+const MEDALLAS = ['🥇', '🥈', '🥉'];
 
 /** Estados posibles de la pantalla */
 type Estado = 'cargando' | 'error' | 'listo';
@@ -50,8 +59,12 @@ export class RankingPantalla implements OnInit {
     const entradas = [...(this.ranking()?.entradas ?? [])].sort((a, b) => a.posicion - b.posicion);
     const lider = entradas[0]?.tiempoTotalSegundos ?? 0;
     const yo = this.auth.usuario()?.id;
+    const leyenda = this.ranking()?.leyenda?.usuario.id;
     return entradas.map((entrada, i) => ({
       posicion: entrada.posicion,
+      puesto: MEDALLAS[entrada.posicion - 1] ?? `${entrada.posicion}.º`,
+      usuarioId: entrada.usuario.id,
+      esLeyenda: leyenda !== undefined && entrada.usuario.id === leyenda,
       nombre: entrada.usuario.nombre,
       esTuya: yo !== undefined && entrada.usuario.id === yo,
       tiempo: formatearDuracion(entrada.tiempoTotalSegundos),
@@ -70,6 +83,14 @@ export class RankingPantalla implements OnInit {
     const total = filas.length === 1 ? '1 corredor' : `${filas.length} corredores`;
     return `Vas ${mia.posicion}.º de ${total}.`;
   });
+
+  /** Leyenda local de la ruta (PS-100), o null si el servidor no la manda */
+  protected readonly leyenda = computed(() => this.ranking()?.leyenda ?? null);
+
+  /** Parámetros para retar a un corredor desde su fila: abre "Elige sombra" con su marca elegida (PS-99) */
+  protected reto(fila: FilaRanking): Record<string, string> {
+    return { ruta: this.rutaId, reto: 'CORREDOR', corredor: fila.usuarioId, nombre: fila.nombre };
+  }
 
   /** Tarjetas grises que se ven mientras carga */
   protected readonly esqueletos = [1, 2, 3];
