@@ -39,6 +39,12 @@ public class RutaController {
         return servicio.listar(usuarioId);
     }
 
+    /** PS-101: rutas de tus amigos para correrlas → GET /api/rutas/amigos */
+    @GetMapping("/amigos")
+    public List<RutaResponse> deAmigos(@RequestAttribute(TokenInterceptor.USUARIO_ID) Long usuarioId) {
+        return servicio.deAmigos(usuarioId);
+    }
+
     @GetMapping("/{id}")
     public RutaResponse obtener(@RequestAttribute(TokenInterceptor.USUARIO_ID) Long usuarioId, @PathVariable Long id) {
         return servicio.obtener(usuarioId, id);

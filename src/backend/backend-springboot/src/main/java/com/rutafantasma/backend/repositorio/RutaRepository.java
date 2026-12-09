@@ -10,4 +10,7 @@ import com.rutafantasma.backend.modelo.Ruta;
 public interface RutaRepository extends JpaRepository<Ruta, Long> {
 
     List<Ruta> findByUsuarioIdOrderByFechaCreacionDesc(Long usuarioId);
+
+    /** Rutas de varios usuarios (tus amigos, PS-101), de la más reciente a la más antigua */
+    List<Ruta> findByUsuarioIdInOrderByFechaCreacionDesc(List<Long> usuarioIds);
 }

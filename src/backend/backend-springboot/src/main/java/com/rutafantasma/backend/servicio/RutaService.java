@@ -13,6 +13,7 @@ import com.rutafantasma.backend.modelo.Punto;
 import com.rutafantasma.backend.modelo.Ruta;
 import com.rutafantasma.backend.modelo.Sector;
 import com.rutafantasma.backend.modelo.Usuario;
+import com.rutafantasma.backend.repositorio.AmistadRepository;
 import com.rutafantasma.backend.repositorio.RutaRepository;
 import com.rutafantasma.backend.repositorio.UsuarioRepository;
 
@@ -26,17 +27,34 @@ public class RutaService {
     private final RutaRepository rutas;
     private final UsuarioRepository usuarios;
     private final AccesoRutas acceso;
+    private final AmistadRepository amistades;
 
-    public RutaService(RutaRepository rutas, UsuarioRepository usuarios, AccesoRutas acceso) {
+    public RutaService(RutaRepository rutas, UsuarioRepository usuarios, AccesoRutas acceso, AmistadRepository amistades) {
         this.rutas = rutas;
         this.usuarios = usuarios;
         this.acceso = acceso;
+        this.amistades = amistades;
     }
 
     /** Rutas del usuario, de la más reciente a la más antigua. */
     @Transactional(readOnly = true)
     public List<RutaResponse> listar(Long usuarioId) {
         return rutas.findByUsuarioIdOrderByFechaCreacionDesc(usuarioId).stream().map(RutaResponse::de).toList();
+    }
+
+    /**
+     * Rutas de tus amigos (PS-101), de la más reciente a la más antigua, para elegir una y correrla.
+     * Solo las de amigos: la ubicación de las rutas sigue siendo privada para los demás.
+     */
+    @Transactional(readOnly = true)
+    public List<RutaResponse> deAmigos(Long usuarioId) {
+        List<Long> amigos = amistades.amigosDe(usuarioId).stream()
+                .map(a -> a.getSolicitante().getId().equals(usuarioId) ? a.getDestinatario().getId() : a.getSolicitante().getId())
+                .toList();
+        if (amigos.isEmpty()) {
+            return List.of();
+        }
+        return rutas.findByUsuarioIdInOrderByFechaCreacionDesc(amigos).stream().map(RutaResponse::de).toList();
     }
 
     @Transactional(readOnly = true)
