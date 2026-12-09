@@ -1,0 +1,309 @@
+:host {
+  display: block;
+}
+
+.simulador {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.mapa-caja {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--color-borde);
+  border-radius: 20px;
+}
+
+.mapa {
+  height: 420px;
+  background: #1b2230;
+}
+
+/* Los iconos de Leaflet se crean fuera de la plantilla: necesitan ::ng-deep */
+.mapa ::ng-deep .corredor {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.mapa ::ng-deep .corredor.tu {
+  background: rgb(149 122 255 / 35%);
+  box-shadow: 0 0 0 3px #957aff;
+}
+
+.mapa ::ng-deep .corredor.sombra {
+  background: rgb(255 255 255 / 25%);
+  opacity: 0.85;
+}
+
+.mapa ::ng-deep .bandera {
+  font-size: 22px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--color-borde);
+  border-radius: 20px;
+  background: radial-gradient(circle at top, rgb(149 122 255 / 14%), transparent 70%), #0b0f16;
+  transition: box-shadow 0.4s;
+}
+
+/* Destello del último sector cerrado, como en el reloj */
+.ultimo-mejor .panel {
+  box-shadow:
+    0 0 0 2px #2ecc71,
+    0 0 40px rgb(46 204 113 / 25%);
+}
+
+.ultimo-peor .panel {
+  box-shadow:
+    0 0 0 2px #e74c3c,
+    0 0 40px rgb(231 76 60 / 25%);
+}
+
+.ultimo-morado .panel {
+  box-shadow:
+    0 0 0 2px #d04dff,
+    0 0 40px rgb(208 77 255 / 30%);
+}
+
+.marcador {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.tiempo {
+  font-size: 3.2rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.km {
+  color: var(--color-texto-suave);
+}
+
+.diferencia {
+  font-size: 1.4rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.diferencia.delante {
+  color: #2ecc71;
+}
+
+.diferencia.detras {
+  color: #ff6b5e;
+}
+
+.leyenda-corredores {
+  margin-top: 4px;
+  color: var(--color-texto-suave);
+  font-size: 0.8rem;
+}
+
+.sectores {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sector {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 4px;
+  border: 2px solid #6e7681;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color 0.3s,
+    background 0.3s;
+}
+
+.sector.mejor {
+  border-color: #2ecc71;
+  background: rgb(46 204 113 / 14%);
+}
+
+.sector.peor {
+  border-color: #e74c3c;
+  background: rgb(231 76 60 / 14%);
+}
+
+.sector.morado {
+  border-color: #d04dff;
+  background: rgb(208 77 255 / 16%);
+}
+
+.nombre-sector {
+  font-weight: 800;
+}
+
+.valor-sector {
+  font-size: 0.85rem;
+}
+
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.boton {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-boton);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.velocidades {
+  display: flex;
+  gap: 4px;
+}
+
+.velocidad {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-texto);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.velocidad[aria-pressed='true'] {
+  border-color: var(--color-primario);
+  background: rgb(149 122 255 / 20%);
+  font-weight: 700;
+}
+
+/* Resumen final encima del mapa */
+.resumen {
+  position: absolute;
+  inset: 16px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 16px;
+  background: rgb(8 10 16 / 92%);
+  text-align: center;
+  animation: aparecer 0.5s ease-out;
+}
+
+.resumen h3 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.diferencia-final {
+  margin: 0;
+  color: #ff6b5e;
+  font-size: 2.2rem;
+  font-weight: 800;
+}
+
+.diferencia-final.gana {
+  color: #2ecc71;
+}
+
+.diferencia-final span {
+  display: block;
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+}
+
+.cifras div {
+  padding: 8px;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+}
+
+.cifras dd {
+  margin: 0;
+  font-weight: 800;
+}
+
+.cifras dt {
+  color: var(--color-texto-suave);
+  font-size: 0.75rem;
+}
+
+.mensaje {
+  margin: 0;
+  color: #c9b8ff;
+  font-weight: 600;
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@media (max-width: 760px) {
+  .simulador {
+    grid-template-columns: 1fr;
+  }
+
+  .mapa {
+    height: 340px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resumen {
+    animation: none;
+  }
+
+  .panel,
+  .sector {
+    transition: none;
+  }
+}

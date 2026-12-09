@@ -1,24 +1,135 @@
 <header class="cabecera">
-  <span class="marca">Ruta Fantasma</span>
-  <nav>
-    <a routerLink="/app">App</a>
-    <a routerLink="/reloj">Reloj</a>
+  <a class="marca" routerLink="/web"><span aria-hidden="true">👻</span> Ruta Fantasma</a>
+  <nav aria-label="Principal">
+    <a href="#como-funciona">Cómo funciona</a>
+    <a href="#simulacion">Pruébalo</a>
+    <a class="enlace-app" routerLink="/app">Abrir la app</a>
   </nav>
 </header>
 
 <main>
   <section class="hero">
-    <h1>Corre contra tu mejor marca</h1>
-    <p>Tu reloj te enseña dónde estás tú y dónde está tu sombra, sector a sector.</p>
-    <a class="boton" routerLink="/reloj">Probar el reloj</a>
+    <div class="hero-texto">
+      <p class="antetitulo">La app para correr contra ti mismo</p>
+      <h1>Ruta Fantasma</h1>
+      <p class="eslogan">Tu rival más duro eres tú.<br /><span>Hoy le vas a ganar.</span></p>
+      <p class="entradilla">
+        Tu mejor marca corre a tu lado como una sombra. El reloj te dice en cada sector si vas por
+        delante o por detrás, como a un piloto de Fórmula 1.
+      </p>
+      <div class="botones">
+        <a class="boton" routerLink="/app/registro">Empieza gratis</a>
+        <a class="boton secundario" routerLink="/reloj/demo">Ver el reloj en acción</a>
+      </div>
+    </div>
+
+    <!-- Reloj animado: tú (morado) y tu sombra (gris) recorren una ruta con curvas -->
+    <div class="reloj" aria-hidden="true">
+      <svg viewBox="0 0 200 200">
+        <path class="ruta" [attr.d]="camino" />
+        <circle class="punto sombra" r="7" />
+        <circle class="punto tu" r="8" />
+      </svg>
+      <div class="pantalla">
+        <span class="hora">12:48</span>
+        <span class="dif">-3,2 s</span>
+      </div>
+    </div>
   </section>
 
-  <section class="tarjetas">
-    @for (c of caracteristicas; track c.titulo) {
-      <article class="tarjeta">
-        <h2>{{ c.titulo }}</h2>
-        <p>{{ c.texto }}</p>
-      </article>
-    }
+  <section id="como-funciona" class="seccion">
+    <h2>Cómo funciona</h2>
+    <ol class="pasos">
+      @for (paso of pasos; track paso.titulo; let i = $index) {
+        <li class="paso">
+          <span class="numero" aria-hidden="true">{{ i + 1 }}</span>
+          <span class="emoji" aria-hidden="true">{{ paso.emoji }}</span>
+          <h3>{{ paso.titulo }}</h3>
+          <p>{{ paso.texto }}</p>
+        </li>
+      }
+    </ol>
+  </section>
+
+  <section class="seccion sectores" aria-labelledby="titulo-sectores">
+    <div class="sectores-texto">
+      <h2 id="titulo-sectores">Sectores, como en la Fórmula 1</h2>
+      <p>
+        Cada ruta se divide en <strong>sectores</strong> (3 por defecto, hasta 10). Al cerrar cada
+        uno, el reloj compara tu tiempo con el de tu sombra en ese mismo tramo y te lo dice con un
+        color, una flecha y por voz:
+      </p>
+      <ul class="colores">
+        <li><span class="chip verde">▲ Verde</span> has sido más rápido que tu sombra.</li>
+        <li><span class="chip rojo">▼ Rojo</span> tu sombra ha ido más rápida.</li>
+        <li>
+          <span class="chip morado">★ Morado</span> el mejor tiempo de todos los corredores de la
+          ruta.
+        </li>
+      </ul>
+      <div class="barra-sectores" aria-hidden="true">
+        <span class="verde">S1 -7,4 s</span><span class="rojo">S2 +19,5 s</span
+        ><span class="morado">S3 -34,0 s</span>
+      </div>
+      <p class="suave">Así sabes exactamente dónde ganas tiempo y dónde lo pierdes.</p>
+    </div>
+    <div class="fotos">
+      <figure>
+        <img
+          src="web/sector-verde.jpg"
+          alt="Reloj con el borde verde: vas 1,5 segundos por delante de tu sombra"
+          width="800"
+          height="800"
+          loading="lazy"
+        />
+        <figcaption>Vas por delante</figcaption>
+      </figure>
+      <figure>
+        <img
+          src="web/sector-rojo.jpg"
+          alt="Reloj con el borde rojo: tu sombra te gana en este sector"
+          width="800"
+          height="800"
+          loading="lazy"
+        />
+        <figcaption>Tu sombra te gana</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="simulacion" class="seccion" aria-labelledby="titulo-simulacion">
+    <h2 id="titulo-simulacion">Pruébalo: una vuelta al Retiro</h2>
+    <p class="suave centro">
+      Dale a empezar y mira una carrera de verdad sobre el mapa: 🏃 tú contra 👻 tu sombra, sector a
+      sector, hasta el resumen final.
+    </p>
+    <app-simulacion-carrera />
+  </section>
+
+  <section class="seccion" aria-labelledby="titulo-funciones">
+    <h2 id="titulo-funciones">Todo lo que trae</h2>
+    <ul class="funciones">
+      @for (f of funciones; track f.titulo) {
+        <li class="funcion">
+          <span class="emoji" aria-hidden="true">{{ f.emoji }}</span>
+          <h3>{{ f.titulo }}</h3>
+          <p>{{ f.texto }}</p>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="final">
+    <h2>¿Listo para ganarle a tu sombra?</h2>
+    <p>Gratis, en el navegador del móvil y en el reloj. Sin instalar nada.</p>
+    <a class="boton" routerLink="/app/registro">Crear mi cuenta</a>
   </section>
 </main>
+
+<footer class="pie">
+  <p>Ruta Fantasma · Proyecto de Desarrollo de Interfaces · 1.º DAM</p>
+  <p>
+    <a routerLink="/app">App</a> · <a routerLink="/reloj">Reloj</a> ·
+    <a routerLink="/app/entrenar">Entrenamientos</a>
+  </p>
+</footer>
