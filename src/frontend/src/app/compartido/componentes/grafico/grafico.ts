@@ -17,12 +17,13 @@ import {
   ChartConfiguration,
   LineController,
   LineElement,
+  Legend,
   LinearScale,
   PointElement,
   Tooltip,
 } from 'chart.js';
 
-// Solo se registran las piezas de Chart.js que se usan (barras, líneas y tooltip):
+// Solo se registran las piezas de Chart.js que se usan (barras, líneas, tooltip y leyenda):
 // así el paquete que descarga el navegador es mucho más pequeño que con Chart.js completo.
 Chart.register(
   BarController,
@@ -33,6 +34,7 @@ Chart.register(
   CategoryScale,
   LinearScale,
   Tooltip,
+  Legend,
 );
 
 /** Tipos de gráfico que se pueden pintar */
@@ -41,8 +43,16 @@ export type TipoGrafico = 'bar' | 'line';
 /** Colores de la app que necesita el gráfico (Chart.js dibuja en un canvas y no lee CSS) */
 export interface ColoresGrafico {
   serie: string;
+  /** Color de la segunda serie (por ejemplo, la sombra) */
+  serieExtra: string;
   texto: string;
   rejilla: string;
+}
+
+/** Segunda serie opcional, para comparar (PS-88): tus tiempos frente a los de la sombra */
+export interface SerieExtra {
+  nombre: string;
+  valores: number[];
 }
 
 /** Datos para montar la configuración de Chart.js */
@@ -56,6 +66,10 @@ export interface DatosGrafico {
   colores: ColoresGrafico;
   /** false si el usuario ha pedido reducir el movimiento */
   animar: boolean;
+  /** Segunda serie para comparar; con ella se enseña la leyenda (PS-88) */
+  serieExtra?: SerieExtra | null;
+  /** Barras horizontales: mejor cuando las etiquetas son nombres largos (PS-88) */
+  horizontal?: boolean;
 }
 
 /**
@@ -64,47 +78,61 @@ export interface DatosGrafico {
  */
 export function crearConfiguracion(datos: DatosGrafico): ChartConfiguration {
   const { colores } = datos;
+  const horizontal = datos.horizontal === true;
+  const serie = (nombre: string, valores: number[], color: string) => ({
+    label: nombre,
+    data: valores,
+    backgroundColor: color,
+    borderColor: color,
+    borderWidth: 2,
+    borderRadius: datos.tipo === 'bar' ? 6 : 0,
+    pointRadius: 4,
+    tension: 0.25,
+  });
+  const datasets = [serie(datos.nombreSerie, datos.valores, colores.serie)];
+  if (datos.serieExtra) {
+    datasets.push(serie(datos.serieExtra.nombre, datos.serieExtra.valores, colores.serieExtra));
+  }
+  // El eje de las categorías (etiquetas) y el de los valores se cambian en las barras horizontales
+  const ejeCategorias = { ticks: { color: colores.texto }, grid: { display: false } };
+  const ejeValores = {
+    beginAtZero: datos.tipo === 'bar',
+    ticks: {
+      color: colores.texto,
+      callback: (valor: string | number) => datos.formato(Number(valor)),
+    },
+    grid: { color: colores.rejilla },
+  };
   return {
     type: datos.tipo,
-    data: {
-      labels: datos.etiquetas,
-      datasets: [
-        {
-          label: datos.nombreSerie,
-          data: datos.valores,
-          backgroundColor: colores.serie,
-          borderColor: colores.serie,
-          borderWidth: 2,
-          borderRadius: datos.tipo === 'bar' ? 6 : 0,
-          pointRadius: 4,
-          tension: 0.25,
-        },
-      ],
-    },
+    data: { labels: datos.etiquetas, datasets },
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      indexAxis: horizontal ? 'y' : 'x',
       animation: datos.animar ? undefined : false,
       plugins: {
+        // Con dos series hace falta saber cuál es cuál
+        legend: { display: Boolean(datos.serieExtra), labels: { color: colores.texto } },
         tooltip: {
           callbacks: {
-            label: (contexto) => `${datos.nombreSerie}: ${datos.formato(contexto.parsed.y ?? 0)}`,
+            label: (contexto) => {
+              const valor = horizontal ? contexto.parsed.x : contexto.parsed.y;
+              return `${contexto.dataset.label}: ${datos.formato(valor ?? 0)}`;
+            },
           },
         },
       },
-      scales: {
-        x: {
-          ticks: { color: colores.texto },
-          grid: { display: false },
-        },
-        y: {
-          beginAtZero: datos.tipo === 'bar',
-          ticks: { color: colores.texto, callback: (valor) => datos.formato(Number(valor)) },
-          grid: { color: colores.rejilla },
-        },
-      },
+      scales: horizontal
+        ? { x: ejeValores, y: ejeCategorias }
+        : { x: ejeCategorias, y: ejeValores },
     },
   };
+}
+
+/** true si el usuario ha pedido reducir el movimiento (o si el navegador no sabe decirlo) */
+function reducirMovimiento(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /** Lee un color de las variables CSS de styles.css (con un valor por si no existe) */
@@ -136,6 +164,10 @@ export class Grafico {
   readonly valores = input.required<number[]>();
   readonly nombreSerie = input.required<string>();
   readonly formato = input<(valor: number) => string>((valor) => String(valor));
+  /** Segunda serie para comparar (opcional, PS-88) */
+  readonly serieExtra = input<SerieExtra | null>(null);
+  /** Barras horizontales (PS-88) */
+  readonly horizontal = input(false);
   /** Resumen en texto del gráfico para los lectores de pantalla */
   readonly descripcion = input.required<string>();
 
@@ -159,12 +191,15 @@ export class Grafico {
           valores: this.valores(),
           nombreSerie: this.nombreSerie(),
           formato: this.formato(),
+          serieExtra: this.serieExtra(),
+          horizontal: this.horizontal(),
           colores: {
-            serie: colorCss('--color-primario', '#7c5cff'),
+            serie: colorCss('--color-primario', '#957aff'),
+            serieExtra: colorCss('--color-texto-suave', '#8b949e'),
             texto: colorCss('--color-texto-suave', '#8b949e'),
             rejilla: colorCss('--color-borde', '#30363d'),
           },
-          animar: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+          animar: !reducirMovimiento(),
         }),
       );
     });
