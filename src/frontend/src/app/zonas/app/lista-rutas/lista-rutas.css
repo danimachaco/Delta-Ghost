@@ -139,3 +139,8 @@
 .atajo:focus-visible {
   border-color: var(--color-primario);
 }
+
+/* PS-102: el atajo de entrenamientos ocupa las dos columnas */
+.atajo.ancho {
+  grid-column: 1 / -1;
+}

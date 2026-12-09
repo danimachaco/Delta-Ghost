@@ -1,3 +1,4 @@
+import { EntrenoReloj } from './entreno/entreno-reloj';
 import { Routes } from '@angular/router';
 import { authGuard } from '../../core/guardias/auth-guard';
 import { ElegirRuta } from './elegir-ruta/elegir-ruta';
@@ -30,6 +31,8 @@ export const RELOJ_ROUTES: Routes = [
   // PS-79: modo vuelta rápida para correr en pista (cada vuelta es un sector). No usa rutas
   // guardadas ni el backend, así que no necesita sesión. PS-90: se había perdido al subir la PS-81
   { path: 'vueltas', component: VueltaRapidaPantalla, title: 'Ruta Fantasma · Vuelta rápida' },
+  // PS-102: entrenamiento guiado por tramos con ritmo objetivo
+  { path: 'entreno', component: EntrenoReloj, title: 'Ruta Fantasma · Entrenamiento' },
   { path: 'simulador', component: SimuladorPanel, title: 'Ruta Fantasma · Simulador' },
   // PS-81: reloj en un marco grande con una carrera simulada, para enseñarlo en el proyector
   { path: 'demo', component: RelojDemo, title: 'Ruta Fantasma · Demo del reloj' },

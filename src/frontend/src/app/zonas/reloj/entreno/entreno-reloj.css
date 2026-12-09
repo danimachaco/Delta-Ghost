@@ -1,0 +1,200 @@
+/* Misma esfera del reloj que la carrera y la vuelta rápida */
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 100vh;
+  padding: 16px;
+  background: #000;
+}
+
+.esfera {
+  position: relative;
+  width: min(340px, 90vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 6px solid var(--reloj-linea);
+  background: #050505;
+  display: grid;
+  place-items: center;
+  padding: 34px 30px;
+  overflow: hidden;
+  transition: border-color 0.3s;
+}
+
+/* El borde dice cómo vas; el texto y el emoji dicen lo mismo (no depende solo del color) */
+.esfera.estado-bien {
+  border-color: var(--color-mejor);
+}
+
+.esfera.estado-lento,
+.esfera.estado-rapido {
+  border-color: var(--color-peor);
+}
+
+.datos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  text-align: center;
+}
+
+.emoji-grande {
+  font-size: 2.2rem;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.explicacion {
+  max-width: 90%;
+  margin: 0;
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+}
+
+.aviso-inicio {
+  margin: 4px 0;
+  color: var(--color-texto-suave);
+  font-size: 0.8rem;
+}
+
+.aviso-inicio.error {
+  color: var(--color-peor);
+}
+
+.etiqueta {
+  max-width: 85%;
+  overflow: hidden;
+  color: var(--color-texto-suave);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ritmo {
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.objetivo {
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+}
+
+.estado-ritmo {
+  margin: 2px 0;
+  font-weight: 700;
+}
+
+.barra {
+  width: 70%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #222;
+}
+
+.barra .relleno {
+  display: block;
+  height: 100%;
+  background: var(--color-primario);
+  transition: width 0.4s;
+}
+
+.pie {
+  color: var(--color-texto-suave);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.boton,
+.terminar {
+  min-height: 44px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-boton);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.terminar {
+  margin-top: 4px;
+  min-height: 40px;
+  border: 1px solid var(--reloj-linea);
+  background: transparent;
+  color: var(--color-texto);
+  font-size: 0.85rem;
+}
+
+.boton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.resultados {
+  width: 88%;
+  max-height: 120px;
+  margin: 4px 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-size: 0.8rem;
+}
+
+.resultados li {
+  display: grid;
+  grid-template-columns: 1.4em 1fr auto;
+  gap: 6px;
+  padding: 3px 0;
+  border-bottom: 1px solid #222;
+  text-align: left;
+}
+
+.nombre-tramo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ritmo-tramo {
+  font-variant-numeric: tabular-nums;
+}
+
+.salir {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-texto-suave);
+  text-decoration: none;
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esfera,
+  .barra .relleno {
+    transition: none;
+  }
+}

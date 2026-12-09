@@ -15,6 +15,7 @@ describe('RELOJ_ROUTES', () => {
       'sombra',
       'fin',
       'vueltas',
+      'entreno',
       'simulador',
       'demo',
     ]);
