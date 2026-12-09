@@ -28,10 +28,21 @@ comprobar "Hay manifiesto de la PWA" 200 "$(codigo "https://$WEB/manifest.webman
 comprobar "Hay service worker" 200 "$(codigo "https://$WEB/ngsw-worker.js")"
 comprobar "El manifiesto se llama Ruta Fantasma" 1 "$(contiene "https://$WEB/manifest.webmanifest" '"name": "Ruta Fantasma"')"
 comprobar "Hay icono de 192 px" 200 "$(codigo "https://$WEB/icons/icon-192x192.png")"
-# La dirección de la API está dentro del JavaScript principal que carga index.html
+# La dirección de la API está en el JavaScript de la web: en el archivo principal o, desde que hay
+# pantallas con carga diferida (PS-88), en uno de los trozos ("chunks") que importa. Se descargan
+# el principal y todos los trozos que nombra, y se busca en todo junto.
 PRINCIPAL="$(curl -s -m 60 "https://$WEB/" | grep -o 'main-[A-Za-z0-9_-]*\.js' | head -1)"
-comprobar "La web llama a la API de Render" 1 "$([ -n "$PRINCIPAL" ] && [ "$(contiene "https://$WEB/$PRINCIPAL" "$API")" -ge 1 ] && echo 1 || echo 0)"
-comprobar "La web no llama a localhost" 0 "$([ -n "$PRINCIPAL" ] && contiene "https://$WEB/$PRINCIPAL" 'localhost:8080' || echo 1)"
+JS=""
+if [ -n "$PRINCIPAL" ]; then
+  JS="$(curl -s -m 60 "https://$WEB/$PRINCIPAL")"
+  for trozo in $(printf '%s' "$JS" | grep -o 'chunk-[A-Za-z0-9_-]*\.js' | sort -u); do
+    JS="$JS$(curl -s -m 60 "https://$WEB/$trozo")"
+  done
+fi
+# grep -c escribe 0 y termina con error si no encuentra nada: el "|| true" evita que se añada otra salida
+veces() { printf '%s' "$JS" | grep -c "$1" || true; }
+comprobar "La web llama a la API de Render" 1 "$([ -n "$JS" ] && [ "$(veces "$API")" -ge 1 ] && echo 1 || echo 0)"
+comprobar "La web no llama a localhost" 0 "$([ -n "$JS" ] && veces 'localhost:8080' || echo 1)"
 comprobar "La API acepta llamadas desde la web (CORS)" "https://$WEB" \
   "$(curl -s -o /dev/null -D - -m 60 -X OPTIONS "https://$API/api/auth/login" \
     -H "Origin: https://$WEB" -H 'Access-Control-Request-Method: POST' \
