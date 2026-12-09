@@ -31,10 +31,10 @@ describe('Amigos', () => {
       .flush({ recibidas: [], enviadas: [] });
   });
 
-  it('enviar() envía POST /api/amigos/solicitudes con el email', () => {
+  it('enviar() envía POST /api/amigos/solicitudes con el usuario, #ID o email (PS-95)', () => {
     amigos.enviar('luis@correo.com').subscribe();
     const peticion = servidor.expectOne({ method: 'POST', url: `${base}/amigos/solicitudes` });
-    expect(peticion.request.body).toEqual({ email: 'luis@correo.com' });
+    expect(peticion.request.body).toEqual({ usuario: 'luis@correo.com' });
     peticion.flush({});
   });
 

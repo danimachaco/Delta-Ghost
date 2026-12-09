@@ -3,6 +3,11 @@ export interface Usuario {
   id: string;
   nombre: string;
   email: string;
+  /**
+   * Nombre de usuario público (PS-93), con el que te buscan tus amigos (PS-95).
+   * Una sesión iniciada antes de la PS-93 no lo trae.
+   */
+  username?: string | null;
 }
 
 /** Datos del formulario de inicio de sesión → POST /api/auth/login */

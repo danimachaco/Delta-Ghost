@@ -190,3 +190,47 @@ input.invalido {
   margin-top: 24px;
   text-align: center;
 }
+
+/* PS-95: tu usuario e ID, para compartirlos */
+.tu-usuario {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--color-primario) 35%, transparent);
+  border-radius: var(--radio);
+  background: color-mix(in srgb, var(--color-primario) 10%, transparent);
+  color: var(--color-primario);
+  --icono: 22px;
+}
+
+.tu-usuario p {
+  flex: 1;
+  margin: 0;
+  color: var(--color-texto);
+  font-size: 0.9rem;
+}
+
+.tu-usuario strong {
+  color: var(--color-primario);
+}
+
+.copiar {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: 999px;
+  background: none;
+  color: var(--color-texto);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.boton app-icono {
+  --icono: 18px;
+  vertical-align: -3px;
+  margin-right: 4px;
+}
