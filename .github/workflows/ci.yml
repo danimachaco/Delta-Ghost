@@ -1,0 +1,68 @@
+# Integración continua (PS-86): cada Pull Request y cada cambio en main se comprueban solos.
+#  - Frontend: instala las dependencias, pasa las pruebas (Vitest) y compila la versión de producción.
+#  - Backend: pasa las pruebas de Spring Boot (con H2 en memoria, sin MySQL) y empaqueta el .jar.
+# Si algo falla, la PR sale con una cruz roja en GitHub y no se debe fusionar hasta arreglarlo.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch: # botón "Run workflow" para lanzarla a mano
+
+permissions:
+  contents: read
+
+# Si se sube otro commit a la misma rama, se cancela la comprobación anterior
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (pruebas y build)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: src/frontend
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci --no-audit --no-fund
+
+      - name: Pruebas
+        run: npx ng test --watch=false
+
+      - name: Build de producción
+        run: npx ng build
+
+  backend:
+    name: Backend (pruebas y paquete)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: src/backend/backend-springboot
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+          cache-dependency-path: src/backend/backend-springboot/pom.xml
+
+      - name: Pruebas y paquete
+        run: mvn -B verify
