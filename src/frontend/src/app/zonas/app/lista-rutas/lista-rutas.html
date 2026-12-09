@@ -16,6 +16,13 @@
   }
 
   @case ('listo') {
+    <!-- PS-101: más formas de tener rutas: las de tus amigos o una dibujada en el mapa -->
+    <nav class="atajos" aria-label="Más rutas">
+      <a class="atajo" routerLink="/app/rutas-amigos"
+        ><span aria-hidden="true">👥</span> Rutas de amigos</a
+      >
+      <a class="atajo" routerLink="/app/dibujar"><span aria-hidden="true">✏️</span> Dibujar ruta</a>
+    </nav>
     @if (filas().length === 0) {
       <div class="aviso">
         <p>Todavía no tienes rutas guardadas.</p>

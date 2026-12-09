@@ -1,0 +1,84 @@
+<a class="volver" routerLink="/app">← Mis rutas</a>
+<h2><span aria-hidden="true">✏️</span> Dibuja tu ruta</h2>
+<p class="suave intro">
+  Toca el mapa para marcar por dónde vas a correr. Cuantas más marcas, más exacta.
+</p>
+
+<app-mapa-vivo
+  class="mapa"
+  [recorrido]="linea()"
+  [centro]="centro()"
+  [seguir]="false"
+  [encuadrar]="false"
+  descripcion="Mapa para dibujar la ruta: cada toque añade un punto"
+  (toque)="marcar($event)"
+/>
+
+<div class="barra-dibujo">
+  <p class="cifras" aria-live="polite">
+    <span><span aria-hidden="true">📍</span> {{ marcas().length }} marcas</span>
+    <span><span aria-hidden="true">📏</span> {{ distancia() }}</span>
+  </p>
+  <div class="herramientas">
+    <button
+      type="button"
+      class="herramienta"
+      (click)="deshacer()"
+      [disabled]="marcas().length === 0"
+    >
+      <span aria-hidden="true">↩️</span> Deshacer
+    </button>
+    <button type="button" class="herramienta" (click)="borrar()" [disabled]="marcas().length === 0">
+      <span aria-hidden="true">🗑️</span> Borrar
+    </button>
+  </div>
+</div>
+
+<label class="circuito">
+  <input type="checkbox" [checked]="cerrar()" (change)="cerrar.set($any($event.target).checked)" />
+  Cerrar el circuito (volver a la salida)
+</label>
+
+<form class="formulario" (ngSubmit)="guardar(true)">
+  <label for="nombre-ruta">Nombre de la ruta</label>
+  <input
+    id="nombre-ruta"
+    name="nombre"
+    maxlength="60"
+    placeholder="Ej.: Vuelta al parque"
+    [(ngModel)]="nombre"
+    autocomplete="off"
+  />
+
+  <label for="ritmo-ruta">Ritmo de tu primera sombra</label>
+  <select id="ritmo-ruta" name="ritmo" [ngModel]="ritmo()" (ngModelChange)="ritmo.set(+$event)">
+    @for (r of ritmos; track r.valor) {
+      <option [value]="r.valor">{{ r.texto }}</option>
+    }
+  </select>
+  <p class="suave pista">
+    A ese ritmo tu sombra tardará <strong>{{ tiempoEstimado() }}</strong
+    >. ¡Luego intenta batirla!
+  </p>
+
+  @if (falta(); as texto) {
+    <p class="suave" role="status">{{ texto }}</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="acciones">
+    <button type="submit" class="boton" [disabled]="falta() !== null || guardando()">
+      <span aria-hidden="true">👻</span> Guardar y correr
+    </button>
+    <button
+      type="button"
+      class="boton secundario"
+      (click)="guardar(false)"
+      [disabled]="falta() !== null || guardando()"
+    >
+      Solo guardar
+    </button>
+  </div>
+</form>

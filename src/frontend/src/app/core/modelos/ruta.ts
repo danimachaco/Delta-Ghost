@@ -22,6 +22,8 @@ export interface Ruta {
   /** Fecha en formato ISO, p. ej. "2026-10-18T09:12:00" */
   fecha: string;
   puntos: PuntoGps[];
+  /** Quién la creó, solo id y nombre (PS-101). Falta en servidores antiguos */
+  autor?: { id: string; nombre: string };
 }
 
 /** Datos para guardar una ruta nueva → POST /api/rutas (RutaRequest del backend) */

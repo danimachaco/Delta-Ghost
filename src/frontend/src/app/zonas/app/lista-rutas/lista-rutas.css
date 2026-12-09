@@ -111,3 +111,31 @@
 .ranking:focus-visible {
   border-color: var(--color-primario);
 }
+
+/* PS-101: atajos a las rutas de amigos y a dibujar una ruta */
+.atajos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.atajo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: linear-gradient(135deg, rgb(149 122 255 / 14%), transparent);
+  color: var(--color-texto);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.atajo:hover,
+.atajo:focus-visible {
+  border-color: var(--color-primario);
+}

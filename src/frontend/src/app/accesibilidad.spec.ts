@@ -52,6 +52,7 @@ const rutas = [
 const RESPUESTAS: Record<string, unknown> = {
   rutas,
   'rutas/1': rutas[0],
+  'rutas/amigos': [{ ...rutas[0], id: '9', autor: { id: '2', nombre: 'Daniel' } }],
   'rutas/1/sombra': {
     rutaId: '1',
     tipo: 'MEJOR',
@@ -157,6 +158,8 @@ const PANTALLAS: [string, string][] = [
   ['Mis rutas', '/app'],
   ['Amigos', '/app/amigos'],
   ['Perfil', '/app/perfil'],
+  ['Rutas de amigos', '/app/rutas-amigos'],
+  ['Dibujar ruta', '/app/dibujar'],
   ['Estadísticas', '/app/estadisticas'],
   ['Ranking', '/app/ranking/1'],
   ['GPS', '/app/gps'],

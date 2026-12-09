@@ -9,6 +9,8 @@ import { Login } from './login/login';
 import { RankingPantalla } from './ranking/ranking';
 import { Registro } from './registro/registro';
 import { GpsPantalla } from './gps/gps-pantalla';
+import { RutasAmigos } from './rutas-amigos/rutas-amigos';
+import { DibujarRuta } from './dibujar/dibujar-ruta';
 
 /** Rutas de la zona /app. Las nuevas pantallas de la app móvil se añaden aquí. */
 export const APP_ROUTES: Routes = [
@@ -50,6 +52,21 @@ export const APP_ROUTES: Routes = [
         canActivate: [authGuard],
         title: 'Ruta Fantasma · Estadísticas',
         data: { titulo: 'Estadísticas' },
+      },
+      // PS-101: rutas de tus amigos para correrlas y dibujar una ruta en el mapa (necesitan sesión)
+      {
+        path: 'rutas-amigos',
+        component: RutasAmigos,
+        canActivate: [authGuard],
+        title: 'Ruta Fantasma · Rutas de amigos',
+        data: { titulo: 'Rutas de amigos' },
+      },
+      {
+        path: 'dibujar',
+        component: DibujarRuta,
+        canActivate: [authGuard],
+        title: 'Ruta Fantasma · Dibujar ruta',
+        data: { titulo: 'Dibujar ruta' },
       },
       // Ranking de una ruta (PS-65): también necesita sesión, la API pide token
       {

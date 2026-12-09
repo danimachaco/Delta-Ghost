@@ -1,0 +1,73 @@
+<a class="volver" routerLink="/app">← Mis rutas</a>
+<h2><span aria-hidden="true">👥</span> Rutas de tus amigos</h2>
+<p class="suave intro">Elige una ruta de un amigo y córrela contra su sombra.</p>
+
+@switch (estado()) {
+  @case ('cargando') {
+    <ul class="lista" aria-busy="true" aria-label="Cargando las rutas de tus amigos">
+      @for (n of esqueletos; track n) {
+        <li class="tarjeta esqueleto"></li>
+      }
+    </ul>
+  }
+
+  @case ('error') {
+    <div class="aviso" role="alert">
+      <p>{{ mensajeError() }}</p>
+      <button type="button" class="boton" (click)="cargar()">Reintentar</button>
+    </div>
+  }
+
+  @case ('listo') {
+    @if (filas().length === 0) {
+      <div class="aviso">
+        <p>Tus amigos todavía no tienen rutas.</p>
+        <p class="suave">Añade amigos o dibuja tú una ruta en el mapa.</p>
+        <div class="acciones-vacio">
+          <a class="boton" routerLink="/app/amigos">Buscar amigos</a>
+          <a class="boton secundario" routerLink="/app/dibujar">✏️ Dibujar ruta</a>
+        </div>
+      </div>
+    } @else {
+      <app-mapa-vivo
+        class="mapa"
+        [recorrido]="puntosElegida()"
+        [seguir]="false"
+        [descripcion]="'Mapa de la ruta ' + nombreElegida()"
+      />
+
+      <ul class="lista">
+        @for (ruta of filas(); track ruta.id) {
+          <li class="tarjeta" [class.elegida]="ruta.id === elegidaId()">
+            <button
+              type="button"
+              class="ver"
+              [attr.aria-pressed]="ruta.id === elegidaId()"
+              (click)="elegir(ruta.id)"
+            >
+              <span class="nombre">{{ ruta.nombre }}</span>
+              <span class="detalle">
+                de {{ ruta.autor }} · {{ ruta.distancia }} · sombra {{ ruta.sombra }}
+              </span>
+            </button>
+            <div class="botones">
+              <a
+                class="accion"
+                [routerLink]="['/app/ranking', ruta.id]"
+                [attr.aria-label]="'Ranking de ' + ruta.nombre"
+                ><span aria-hidden="true">🏆</span></a
+              >
+              <a
+                class="accion correr"
+                routerLink="/reloj/sombra"
+                [queryParams]="{ ruta: ruta.id }"
+                [attr.aria-label]="'Correr ' + ruta.nombre"
+                ><span aria-hidden="true">👻</span> Correr</a
+              >
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  }
+}
