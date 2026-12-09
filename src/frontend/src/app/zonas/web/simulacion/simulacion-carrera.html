@@ -1,0 +1,78 @@
+<div class="simulador" [class]="'simulador ultimo-' + (ultimo()?.resultado ?? 'ninguno')">
+  <div class="mapa-caja">
+    <div
+      #lienzo
+      class="mapa"
+      role="region"
+      aria-label="Mapa de la vuelta al Retiro con tu posición y la de tu sombra"
+    ></div>
+
+    @if (terminada()) {
+      <!-- Resumen al llegar a meta, como el de la app -->
+      <section class="resumen" aria-labelledby="titulo-resumen">
+        <h3 id="titulo-resumen"><span aria-hidden="true">🎉</span> ¡Carrera terminada!</h3>
+        <p class="diferencia-final" [class.gana]="textoDiferenciaFinal.startsWith('-')">
+          {{ textoDiferenciaFinal }} <span>frente a tu sombra</span>
+        </p>
+        <dl class="cifras">
+          @for (c of resumen; track c.nombre) {
+            <div>
+              <dd>
+                <span aria-hidden="true">{{ c.emoji }}</span> {{ c.valor }}
+              </dd>
+              <dt>{{ c.nombre }}</dt>
+            </div>
+          }
+        </dl>
+        <p class="mensaje">{{ textoFinal() }}</p>
+        <button type="button" class="boton" (click)="repetir()">↺ Ver otra vez</button>
+      </section>
+    }
+  </div>
+
+  <div class="panel">
+    <div class="marcador">
+      <span class="tiempo">{{ tiempo() }}</span>
+      <span class="km">km {{ km() }}</span>
+      <span class="diferencia" [class.delante]="vasDelante()" [class.detras]="!vasDelante()">
+        {{ diferencia() }}
+      </span>
+      <span class="leyenda-corredores"
+        ><span aria-hidden="true">🏃</span> tú · <span aria-hidden="true">👻</span> tu sombra</span
+      >
+    </div>
+
+    <ol class="sectores" aria-label="Sectores">
+      @for (s of filasSectores(); track s.numero) {
+        <li [class]="'sector ' + (s.resultado ?? 'pendiente')">
+          <span class="nombre-sector">S{{ s.numero }}</span>
+          <span class="valor-sector">{{ s.texto }}</span>
+          <span class="solo-lector">{{ s.nombre }}</span>
+        </li>
+      }
+    </ol>
+
+    <div class="controles">
+      @if (corriendo()) {
+        <button type="button" class="boton" (click)="pausar()">⏸ Pausa</button>
+      } @else {
+        <button type="button" class="boton" (click)="empezar()">
+          ▶ {{ t() === 0 ? 'Empezar la carrera' : terminada() ? 'Otra vez' : 'Seguir' }}
+        </button>
+      }
+      <div class="velocidades" role="group" aria-label="Velocidad de la simulación">
+        @for (v of velocidades; track v) {
+          <button
+            type="button"
+            class="velocidad"
+            [attr.aria-pressed]="velocidad() === v"
+            (click)="cambiarVelocidad(v)"
+          >
+            x{{ v }}
+          </button>
+        }
+      </div>
+    </div>
+    <p class="solo-lector" aria-live="polite">{{ anuncio() }}</p>
+  </div>
+</div>
