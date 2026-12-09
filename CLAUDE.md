@@ -38,7 +38,9 @@
 CLAUDE.md                    ← este archivo (contexto común)
 README.md                    ← guía rápida para el equipo
 .claude/commands/            ← comandos /empezar y /terminar
-.github/                     ← plantillas de issues/PR y workflow que genera el PDF
+.github/                     ← plantillas de issues/PR y workflows de GitHub Actions
+  workflows/ci.yml             pruebas y build del frontend y del backend en cada subida (PS-86)
+  workflows/memoria-pdf.yml    genera docs/memoria.pdf al cambiar la memoria
 src/                         ← código de la aplicación
   frontend/                  ← Angular 22 (PWA)
     public/                    iconos, favicon y manifest
@@ -79,7 +81,9 @@ docs/memoria/                ← la memoria final, en Markdown
   img/                         capturas para la memoria
   99-conclusiones.md           conclusiones finales
 docs/memoria.pdf             ← PDF generado AUTOMÁTICAMENTE (no tocar a mano)
-scripts/                     ← script que genera el PDF
+docs/capturas/               ← capturas de pantalla que usa el README
+docs/despliegue.md           ← cómo está publicada la app (Vercel, Render, TiDB Cloud)
+scripts/                     ← generar el PDF y comprobar la web y la API publicadas
 ```
 
 **Dónde va cada cosa nueva:** una pantalla → `zonas/<zona>/`; algo que usan varias zonas → `compartido/`; servicios e interfaces de datos → `core/`. En el backend todo va dentro del único proyecto `src/backend/backend-springboot/` (nunca una carpeta por tarea): un endpoint nuevo toca `controlador/` → `servicio/` → `repositorio/` → `modelo/`, sus pruebas van en `src/test/` y los scripts SQL en `base-de-datos/`.
@@ -168,3 +172,4 @@ Para **revisar la PR de un compañero** usa `/revisar <rama o PS-XX>`.
 | 2026-11-24 | **Pantalla del modo vuelta rápida** (PS-79, historia PS-77): usa su propio servicio `VueltaRapidaGps` (`core/servicios/vuelta-rapida-gps.ts`), que escucha el GPS, lanza los destellos y mantiene la pantalla encendida. Se separó del `VueltaRapida` de la PS-78 porque al fusionar las dos en `main` quedaron pegadas en el mismo archivo y rompieron la build de Vercel. **Desde el 09/12 hay una sola detección de vueltas:** `VueltaRapidaGps` usa por dentro `ModoVueltaRapida` de la PS-78 (cruce exacto de la línea, 20 m de radio tras 100 m) y añade el GPS, los destellos, la voz y el botón "Vuelta" para cerrarla a mano. No usa rutas ni el backend | En pista no hay una ruta grabada contra la que comparar. **Regla:** dos tareas nunca crean un archivo con la misma ruta; si una necesita la lógica de otra, la importa de su archivo |
 | 2026-12-01 | En Render el backend usa el perfil `produccion` (PS-84): no arranca sin `MYSQL_URL`, `MYSQL_USER`, `MYSQL_PASSWORD` y `JWT_SECRETO`, con la clave JWT de desarrollo o si `MYSQL_URL` no lleva `sslMode`. Se comprueba desde fuera con `scripts/comprobar-produccion.sh` | La clave de desarrollo es pública: publicar con ella permitiría entrar en cualquier cuenta |
 | 2026-12-01 | **Colores accesibles (PS-89):** botones con texto blanco → `--color-boton`; texto, enlaces y bordes morados → `--color-primario`; bordes de campos de formulario → `--color-borde-control`. Nunca poner texto blanco sobre `--color-primario`. Cada color nuevo se añade a `contraste.spec.ts` y cada pantalla nueva a `accesibilidad.spec.ts` (axe-core, WCAG 2.1 AA) | El morado servía a la vez de texto y de fondo de botón y no cumplía el contraste AA en ninguno de los dos. Con las pruebas, un color o un botón sin nombre que no cumpla falla antes de llegar a `main` |
+| 2026-12-09 | **Integración continua (PS-86):** `.github/workflows/ci.yml` pasa en cada subida a cualquier rama las pruebas y el build del frontend (`ng test`, `ng build`) y del backend (`mvn verify`). Una PR con la comprobación en rojo **no se fusiona**. Las ramas ya fusionadas se borran de GitHub | Varias veces se rompió `main` (archivos pegados, un import mal escrito, una ruta borrada) sin que nadie lo viera hasta después. Con la CI el fallo sale en la propia PR, y sin ramas viejas el repositorio se entiende de un vistazo |
