@@ -166,6 +166,7 @@
 
 .boton,
 .terminar,
+.vuelta,
 .otra {
   display: inline-flex;
   align-items: center;
@@ -186,8 +187,18 @@
   cursor: default;
 }
 
-.terminar {
+.acciones {
+  display: flex;
+  gap: 12px;
   margin-top: 16px;
+}
+
+/* PS-79: botón para cerrar la vuelta a mano */
+.vuelta {
+  background: var(--reloj-boton);
+}
+
+.terminar {
   background: var(--reloj-boton-terminar);
 }
 
@@ -197,6 +208,7 @@
 
 .boton:focus-visible,
 .terminar:focus-visible,
+.vuelta:focus-visible,
 .otra:focus-visible,
 .salir:focus-visible {
   outline: 2px solid var(--color-texto);

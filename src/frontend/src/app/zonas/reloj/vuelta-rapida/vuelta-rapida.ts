@@ -124,6 +124,11 @@ export class VueltaRapidaPantalla implements OnInit, OnDestroy {
     }
   }
 
+  /** Cierra la vuelta a mano, como el botón "lap" de un reloj deportivo */
+  protected marcarVuelta(): void {
+    this.modo.marcarVuelta();
+  }
+
   protected terminar(): void {
     this.modo.terminar();
   }
