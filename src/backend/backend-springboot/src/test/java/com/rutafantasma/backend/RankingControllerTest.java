@@ -201,4 +201,24 @@ class RankingControllerTest {
         pedir(tokenAna, "/api/rutas/999999/ranking").andExpect(status().isNotFound());
         mvc.perform(get("/api/rutas/" + rutaId + "/ranking")).andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void laLeyendaLocalEsQuienMasVecesHaCorridoLaRuta() throws Exception {
+        // Sin carreras, la leyenda es la dueña: su grabación cuenta como una vez
+        pedir(tokenAna, "/api/rutas/" + rutaId + "/ranking")
+                .andExpect(jsonPath("$.leyenda.usuario.nombre").value("Ana"))
+                .andExpect(jsonPath("$.leyenda.carreras").value(1))
+                .andExpect(jsonPath("$.leyenda.tuya").value(true));
+
+        // Luis la corre tres veces aunque sea más lento: la leyenda premia la constancia, no la velocidad
+        correr(tokenLuis, 300);
+        correr(tokenLuis, 310);
+        correr(tokenLuis, 305);
+        correr(tokenAna, 240);
+        pedir(tokenAna, "/api/rutas/" + rutaId + "/ranking")
+                .andExpect(jsonPath("$.entradas[0].usuario.nombre").value("Ana"))
+                .andExpect(jsonPath("$.leyenda.usuario.nombre").value("Luis"))
+                .andExpect(jsonPath("$.leyenda.carreras").value(3))
+                .andExpect(jsonPath("$.leyenda.tuya").value(false));
+    }
 }
