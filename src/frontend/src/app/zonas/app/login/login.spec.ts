@@ -111,4 +111,27 @@ describe('Login', () => {
       'Tu sesión ha caducado',
     );
   });
+
+  it('PS-88: si el servidor tarda más de 5 s avisa de que está despertando', async () => {
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    vi.useFakeTimers();
+    try {
+      escribir('email', 'asier@ruta.es');
+      escribir('password', '123456');
+      await enviar();
+      expect(el.querySelector('.aviso-sesion')).toBeNull();
+
+      vi.advanceTimersByTime(5000);
+      fixture.detectChanges();
+      expect(el.querySelector('.aviso-sesion')?.textContent).toContain('despertando');
+
+      servidor.expectOne(`${environment.apiUrl}/auth/login`).flush(
+        { token: 't', usuario: { id: '1', nombre: 'A', email: 'a@a.es' } },
+      );
+      fixture.detectChanges();
+      expect(el.querySelector('.aviso-sesion')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

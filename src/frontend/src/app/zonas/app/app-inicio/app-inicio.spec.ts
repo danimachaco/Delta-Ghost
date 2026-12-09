@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { AppInicio } from './app-inicio';
 
 describe('AppInicio', () => {
@@ -36,5 +37,29 @@ describe('AppInicio', () => {
     el.querySelector<HTMLButtonElement>('.sesion button')!.click();
     await fixture.whenStable();
     expect(el.querySelector('a[href="/app/login"]')).toBeTruthy();
+  });
+
+  it('PS-88: el título de la cabecera es el de la pantalla activa', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          {
+            path: 'app',
+            component: AppInicio,
+            children: [
+              { path: '', children: [], data: { titulo: 'Mis rutas' } },
+              { path: 'amigos', children: [], data: { titulo: 'Amigos' } },
+            ],
+          },
+        ]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/app/amigos', AppInicio);
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Amigos');
+    await harness.navigateByUrl('/app', AppInicio);
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Mis rutas');
   });
 });

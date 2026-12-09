@@ -19,13 +19,19 @@ export const APP_ROUTES: Routes = [
     path: '',
     component: AppInicio,
     children: [
-      { path: '', component: ListaRutas, title: 'Ruta Fantasma · Mis rutas' },
+      {
+        path: '',
+        component: ListaRutas,
+        title: 'Ruta Fantasma · Mis rutas',
+        data: { titulo: 'Mis rutas' },
+      },
       // Amigos necesita sesión: las solicitudes y la lista son de la cuenta del usuario (PS-57)
       {
         path: 'amigos',
         component: AmigosPantalla,
         canActivate: [authGuard],
         title: 'Ruta Fantasma · Amigos',
+        data: { titulo: 'Amigos' },
       },
       // Estadísticas del corredor con Chart.js (PS-76): necesitan sesión, la API pide token
       {
@@ -35,6 +41,7 @@ export const APP_ROUTES: Routes = [
           import('./estadisticas/estadisticas').then((m) => m.EstadisticasPantalla),
         canActivate: [authGuard],
         title: 'Ruta Fantasma · Estadísticas',
+        data: { titulo: 'Estadísticas' },
       },
       // Ranking de una ruta (PS-65): también necesita sesión, la API pide token
       {
@@ -42,6 +49,7 @@ export const APP_ROUTES: Routes = [
         component: RankingPantalla,
         canActivate: [authGuard],
         title: 'Ruta Fantasma · Ranking',
+        data: { titulo: 'Ranking' },
       },
     ],
   },
