@@ -46,6 +46,17 @@ export class Auth {
     );
   }
 
+  /**
+   * Cambia datos del usuario de la sesión sin volver a iniciarla (PS-94): por ejemplo, el nombre o
+   * el nombre de usuario después de editar el perfil.
+   */
+  actualizarUsuario(cambios: Partial<Usuario>): void {
+    const sesion = this.sesion();
+    if (sesion) {
+      this.guardar({ ...sesion, usuario: { ...sesion.usuario, ...cambios } });
+    }
+  }
+
   /** Cierra la sesión y borra los datos guardados. */
   cerrarSesion(): void {
     this.sesion.set(null);
