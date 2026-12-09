@@ -5,10 +5,9 @@
 name: CI
 
 on:
-  pull_request:
-    branches: [main]
+  # En cada subida a cualquier rama: así la PR ya sale con el resultado (la rama de una PR es una
+  # rama subida) y no se repite la comprobación dos veces por cada commit
   push:
-    branches: [main]
   workflow_dispatch: # botón "Run workflow" para lanzarla a mano
 
 permissions:
