@@ -9,6 +9,11 @@ acabar cada tramo el reloj te avisa, como en la Fórmula 1: **verde** si has ido
 
 Proyecto de **Desarrollo de Interfaces (1º DAM, curso 2026-2027)** hecho con **Scrum**.
 
+### 👉 Pruébala: **https://ruta-fantasma-red.vercel.app**
+
+Ábrela en el navegador del móvil, crea una cuenta y, si quieres, instálala como app ("Añadir a pantalla de
+inicio"). Para ver el reloj en acción sin salir a correr: **https://ruta-fantasma-red.vercel.app/reloj/demo**
+
 | Vas por delante de tu sombra | Tu sombra va por delante |
 |:---:|:---:|
 | ![Sector en verde: has ganado el tramo a tu sombra](docs/capturas/sector-verde.jpg) | ![Sector en rojo: tu sombra ha ganado el tramo](docs/capturas/sector-rojo.jpg) |
@@ -83,14 +88,16 @@ La app es una **PWA**: se instala en el móvil desde el navegador y funciona sin
 
 | Qué | Dónde |
 |---|---|
-| **Web** | La dirección de producción está en Vercel (proyecto *delta-ghost* → **Domains**). Cada Pull Request tiene además su propia vista previa en `https://delta-ghost-git-<rama>-delta-ghost.vercel.app`. |
+| **Web** | **https://ruta-fantasma-red.vercel.app** · demo del reloj en [/reloj/demo](https://ruta-fantasma-red.vercel.app/reloj/demo) |
+| Vista previa de una PR | `https://delta-ghost-git-<rama>-delta-ghost.vercel.app` (el bot de Vercel deja el enlace en cada PR) |
 | **API** | https://ruta-fantasma-api.onrender.com/api/salud |
 
 La primera vez hay que **crear una cuenta**. Si la primera carga tarda hasta un minuto es normal: el servidor
 gratuito de Render se "duerme" tras 15 minutos sin uso, y la app avisa mientras se despierta.
 
-Para comprobar que todo responde: `bash scripts/comprobar-web.sh <dirección sin https://>` y
-`bash scripts/comprobar-produccion.sh` (ver [docs/despliegue.md](docs/despliegue.md)).
+Para comprobar que todo responde: `bash scripts/comprobar-web.sh ruta-fantasma-red.vercel.app` y
+`bash scripts/comprobar-produccion.sh`. Para volver a publicar la web con lo último de `main`:
+`bash scripts/publicar-web.sh` (ver [docs/despliegue.md](docs/despliegue.md)).
 
 ### En tu ordenador
 
