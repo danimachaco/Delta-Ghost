@@ -24,4 +24,10 @@ export interface Carrera {
   puntos?: PuntoGps[];
   /** Longitud real de la ruta en metros (PS-88). Sin ella se estima con DISTANCIA_SECTOR_METROS */
   distanciaMetros?: number;
+  /** PS-98: los puntos que de verdad has corrido (con su tiempo y, si hay, altitud) */
+  recorrido?: PuntoGps[];
+  /** PS-98: tu tiempo total en segundos */
+  tiempoTotalSegundos?: number;
+  /** PS-98: cuándo se corrió (ISO) */
+  fecha?: string;
 }

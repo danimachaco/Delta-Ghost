@@ -86,4 +86,60 @@ describe('Resumen', () => {
       'sector 1, tú 02:28 y la sombra 02:30',
     );
   });
+  describe('PS-98: resumen al estilo de Strava', () => {
+    const recorrido = [
+      { latitud: 40, longitud: -3.7, tiempoSegundos: 0, altitud: 600 },
+      { latitud: 40 + 1000 / 111_195, longitud: -3.7, tiempoSegundos: 300, altitud: 612 },
+      { latitud: 40 + 2000 / 111_195, longitud: -3.7, tiempoSegundos: 640, altitud: 605 },
+    ];
+
+    async function conRecorrido(): Promise<HTMLElement> {
+      TestBed.inject(CarreraService).finalizar({
+        ...CARRERA_EJEMPLO,
+        distanciaMetros: 2000,
+        recorrido,
+        tiempoTotalSegundos: 640,
+        fecha: '2026-12-09T18:30:00',
+      });
+      return crear();
+    }
+
+    it('enseña las cifras: distancia, tiempo, ritmo, velocidad, desnivel y sectores ganados', async () => {
+      const el = await conRecorrido();
+      const cifras = [...el.querySelectorAll('.cifra')].map(
+        (c) => `${c.querySelector('dt')?.textContent}: ${c.querySelector('dd')?.textContent}`,
+      );
+      expect(cifras).toEqual([
+        'Distancia: 2,0 km',
+        'Tiempo: 10:40',
+        'Ritmo medio: 5:20 /km',
+        'Velocidad media: 11,3 km/h',
+        'Desnivel +: 12 m',
+        'Sectores ganados: 4 de 5',
+      ]);
+      expect(el.querySelector('.actividad')?.textContent).toContain('miércoles, 9 de diciembre · 18:30');
+    });
+
+    it('enseña los parciales por km y marca el más rápido con 🔥', async () => {
+      const el = await conRecorrido();
+      const filas = [...el.querySelectorAll('.parciales li')];
+      expect(filas.length).toBe(2);
+      expect(filas[0].querySelector('.ritmo-parcial')?.textContent).toContain('5:00 /km');
+      expect(filas[0].classList).toContain('rapido');
+      expect(filas[1].querySelector('.ritmo-parcial')?.textContent).toContain('5:40 /km');
+    });
+
+    it('dibuja el mapa con tu línea y el perfil de altura', async () => {
+      const el = await conRecorrido();
+      expect(el.querySelector('app-mapa-vivo')).not.toBeNull();
+      expect(el.textContent).toContain('Perfil de altura');
+      expect(el.querySelector('.desnivel')?.textContent).toContain('+12 m');
+    });
+
+    it('una carrera sin recorrido (antigua) no enseña parciales ni perfil', async () => {
+      const el = await crear();
+      expect(el.querySelector('.parciales')).toBeNull();
+      expect(el.textContent).not.toContain('Perfil de altura');
+    });
+  });
 });

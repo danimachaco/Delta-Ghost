@@ -55,6 +55,8 @@ export class Gps implements OnDestroy {
           latitud: p.coords.latitude,
           longitud: p.coords.longitude,
           precision: p.coords.accuracy,
+          // PS-98: la altitud solo se guarda si el GPS la da (en ordenadores suele venir vacía)
+          ...(typeof p.coords.altitude === 'number' ? { altitud: p.coords.altitude } : {}),
         };
         this.posicion.set(posicion);
         // Si el navegador no da la hora de la lectura, se usa la hora actual
