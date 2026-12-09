@@ -14,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.rutafantasma.backend.repositorio.UsuarioRepository;
+import com.rutafantasma.backend.servicio.LimiteIntentosLogin;
 
 /** Pruebas de POST /api/auth/registro y POST /api/auth/login con la aplicación completa. */
 @SpringBootTest
@@ -26,9 +27,13 @@ class AuthControllerTest {
     @Autowired
     private UsuarioRepository usuarios;
 
+    @Autowired
+    private LimiteIntentosLogin limite;
+
     @BeforeEach
     void limpiar() {
         usuarios.deleteAll();
+        limite.limpiar();
     }
 
     private void registrarAna() throws Exception {
@@ -96,5 +101,21 @@ class AuthControllerTest {
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"nadie@correo.com\",\"password\":\"secreta1\"}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void trasCincoContrasenasIncorrectasBloqueaElEmailConUn429() throws Exception {
+        registrarAna();
+        String incorrecta = "{\"email\":\"ana@correo.com\",\"password\":\"otra-cosa\"}";
+        for (int i = 0; i < LimiteIntentosLogin.MAX_FALLOS; i++) {
+            mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(incorrecta))
+                    .andExpect(status().isUnauthorized());
+        }
+        // Bloqueado: ni siquiera con la contraseña buena, para no confirmar al atacante que ha acertado
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"ana@correo.com\",\"password\":\"secreta1\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.error").value(
+                        "Demasiados intentos fallidos. Vuelve a intentarlo dentro de 15 minutos."));
     }
 }
