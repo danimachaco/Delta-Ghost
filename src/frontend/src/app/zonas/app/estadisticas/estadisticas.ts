@@ -116,6 +116,36 @@ export class EstadisticasPantalla implements OnInit {
         .join('; '),
   );
 
+  // ---- Gráfico 3 (PS-88): cuánto has mejorado en cada ruta (barras horizontales) ----
+  /** Rutas de la que más has mejorado a la que menos */
+  private readonly rutasMejora = computed(() =>
+    [...(this.datos()?.rutas ?? [])].sort((a, b) => b.mejoraSegundos - a.mejoraSegundos),
+  );
+  protected readonly hayMejora = computed(() => this.rutasMejora().length > 0);
+  protected readonly etiquetasMejora = computed(() => this.rutasMejora().map((r) => r.nombre));
+  protected readonly segundosMejora = computed(() =>
+    this.rutasMejora().map((r) => r.mejoraSegundos),
+  );
+  protected readonly formatoMejora = (segundos: number) => formatearDuracion(segundos);
+  protected readonly descripcionMejora = computed(
+    () =>
+      'Cuánto has bajado tu tiempo en cada ruta: ' +
+      this.rutasMejora()
+        .map((r) => `${r.nombre}, ${formatearDuracion(r.mejoraSegundos)}`)
+        .join('; '),
+  );
+  /** Filas de la tabla con los mismos datos del gráfico */
+  protected readonly filasMejora = computed(() =>
+    this.rutasMejora().map((r) => ({
+      rutaId: r.rutaId,
+      nombre: r.nombre,
+      carreras: r.carreras,
+      primero: formatearDuracion(r.primerTiempoSegundos),
+      mejor: formatearDuracion(r.mejorTiempoSegundos),
+      mejora: formatearDuracion(r.mejoraSegundos),
+    })),
+  );
+
   /**
    * Lista de las últimas carreras, de la más reciente a la más antigua. Una carrera es tu
    * mejor marca si su tiempo es el mejor que tienes en esa ruta (dato de `rutas`).

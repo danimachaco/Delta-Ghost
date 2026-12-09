@@ -33,6 +33,8 @@ class GraficoFalso {
   readonly nombreSerie = input('');
   readonly formato = input<(valor: number) => string>((v) => String(v));
   readonly descripcion = input('');
+  readonly serieExtra = input<{ nombre: string; valores: number[] } | null>(null);
+  readonly horizontal = input(false);
 }
 
 const puntos = (segundos: number): PuntoGps[] => [

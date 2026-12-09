@@ -25,6 +25,8 @@ class GraficoFalso {
   readonly nombreSerie = input('');
   readonly formato = input<(valor: number) => string>((v) => String(v));
   readonly descripcion = input('');
+  readonly serieExtra = input<{ nombre: string; valores: number[] } | null>(null);
+  readonly horizontal = input(false);
 }
 
 describe('EstadisticasPantalla', () => {
@@ -138,7 +140,8 @@ describe('EstadisticasPantalla', () => {
 
   it('dibuja los km por semana en barras y el ritmo en línea', async () => {
     await responder(datos);
-    expect(graficos().map((g) => g.dataset['tipo'])).toEqual(['bar', 'line']);
+    // PS-88: el tercero es el de la mejora por ruta
+    expect(graficos().map((g) => g.dataset['tipo'])).toEqual(['bar', 'line', 'bar']);
 
     const semanas = componenteGrafico(0);
     expect(semanas.etiquetas()).toEqual(['9 nov', '16 nov']);
@@ -161,7 +164,7 @@ describe('EstadisticasPantalla', () => {
 
   it('da los datos de las semanas también en una tabla', async () => {
     await responder(datos);
-    const filas = [...el.querySelectorAll('tbody tr')].map((f) =>
+    const filas = [...el.querySelectorAll('table')[0].querySelectorAll('tbody tr')].map((f) =>
       [...f.querySelectorAll('td')].map((c) => c.textContent),
     );
     expect(filas).toEqual([
@@ -213,6 +216,26 @@ describe('EstadisticasPantalla', () => {
 
     el.querySelector<HTMLButtonElement>('.aviso button')!.click();
     await responder(datos);
+    expect(graficos().length).toBe(3);
+  });
+  it('PS-88: enseña cuánto has mejorado en cada ruta, en barras horizontales y en una tabla', async () => {
+    await responder(datos);
+    const mejora = componenteGrafico(2);
+    expect(mejora.horizontal()).toBe(true);
+    expect(mejora.etiquetas()).toEqual(['Circuito del parque']);
+    expect(mejora.valores()).toEqual([150]);
+    expect(mejora.formato()(150)).toBe('2:30');
+    expect(graficos()[2].getAttribute('aria-label')).toBe(
+      'Cuánto has bajado tu tiempo en cada ruta: Circuito del parque, 2:30',
+    );
+    const fila = [...el.querySelectorAll('table')[1].querySelectorAll('tbody td')].map(
+      (c) => c.textContent,
+    );
+    expect(fila).toEqual(['Circuito del parque', '2', '27:30', '25:00', '2:30']);
+  });
+
+  it('PS-88: sin rutas corridas no enseña el gráfico de mejora', async () => {
+    await responder({ ...datos, rutas: [] });
     expect(graficos().length).toBe(2);
   });
 });
