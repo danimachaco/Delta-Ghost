@@ -289,7 +289,16 @@ export class Carrera {
 
 /** Convierte una lectura del GPS en un punto de la carrera (la precisión no se guarda) */
 function aPunto(posicion: PosicionGps, tiempoSegundos: number): PuntoGps {
-  return { latitud: posicion.latitud, longitud: posicion.longitud, tiempoSegundos };
+  const punto: PuntoGps = {
+    latitud: posicion.latitud,
+    longitud: posicion.longitud,
+    tiempoSegundos,
+  };
+  // PS-98: con altitud se puede calcular el desnivel del resumen
+  if (typeof posicion.altitud === 'number') {
+    punto.altitud = posicion.altitud;
+  }
+  return punto;
 }
 
 /** Mejor tiempo de cada sector de la ruta, como lo manda el backend (PS-67) */

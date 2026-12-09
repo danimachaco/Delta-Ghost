@@ -8,6 +8,8 @@ export interface PuntoGps {
   tiempoSegundos: number;
   /** Precisión del GPS en metros (opcional; la usará el filtro de la historia 30) */
   precision?: number;
+  /** Altitud en metros sobre el nivel del mar, si el GPS la da (PS-98, para el desnivel) */
+  altitud?: number;
 }
 
 /** Lectura en vivo del GPS del dispositivo. */
@@ -16,4 +18,6 @@ export interface PosicionGps {
   longitud: number;
   /** Precisión en metros (cuanto menor, mejor) */
   precision: number;
+  /** Altitud en metros, si el GPS la da (muchos ordenadores no la tienen) */
+  altitud?: number;
 }

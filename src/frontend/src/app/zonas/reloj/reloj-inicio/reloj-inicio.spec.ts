@@ -24,6 +24,10 @@ describe('RelojInicio', () => {
     diferencia: signal<number | null>(-2.4),
     ruta: signal<{ nombre: string; puntos?: unknown[] } | null>({ nombre: 'Circuito del parque' }),
     distanciaRutaMetros: signal(1500),
+    puntos: signal([
+      { latitud: 40.4, longitud: -3.7, tiempoSegundos: 0 },
+      { latitud: 40.41, longitud: -3.7, tiempoSegundos: 754 },
+    ]),
     sectoresTerminados: signal<readonly ResultadoSector[]>([]),
     terminar: vi.fn(),
   };
@@ -304,10 +308,18 @@ describe('RelojInicio', () => {
 
       (el.querySelector('.finalizar') as HTMLButtonElement).click();
 
-      expect(TestBed.inject(CarreraService).ultimaCarrera()).toEqual({
+      const guardada = TestBed.inject(CarreraService).ultimaCarrera()!;
+      expect(guardada).toEqual({
         rutaNombre: 'Circuito del parque',
         puntos: undefined,
         distanciaMetros: 1500,
+        // PS-98: lo corrido de verdad y el tiempo del cronómetro, para el resumen
+        recorrido: [
+          { latitud: 40.4, longitud: -3.7, tiempoSegundos: 0 },
+          { latitud: 40.41, longitud: -3.7, tiempoSegundos: 754 },
+        ],
+        tiempoTotalSegundos: 754,
+        fecha: expect.any(String),
         sectores: [
           { indice: 1, tiempoSegundos: 148, sombraSegundos: 150 },
           { indice: 2, tiempoSegundos: 158, sombraSegundos: 155 },

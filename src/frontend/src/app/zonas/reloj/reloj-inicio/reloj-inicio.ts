@@ -158,6 +158,10 @@ export class RelojInicio {
       // PS-88: el recorrido y la distancia de verdad, para el mapa y el total del resumen
       puntos: ruta?.puntos,
       distanciaMetros: this.carrera.distanciaRutaMetros(),
+      // PS-98: lo corrido de verdad, para el mapa, los parciales y el desnivel del resumen
+      recorrido: this.carrera.puntos(),
+      tiempoTotalSegundos: this.carrera.segundos(),
+      fecha: new Date().toISOString(),
       sectores: this.carrera.sectoresTerminados().map((s) => ({
         indice: s.numero,
         tiempoSegundos: s.tiempoCorredor,

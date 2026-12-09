@@ -11,6 +11,8 @@ export interface PuntoGps {
   longitud: number;
   /** Segundos transcurridos desde el inicio de la carrera */
   tiempoSegundos: number;
+  /** Altitud en metros, si el GPS la da (PS-98). El backend no la guarda: solo sirve para el resumen */
+  altitud?: number;
 }
 
 /** Carrera guardada, tal y como la devuelve GET /api/rutas */
