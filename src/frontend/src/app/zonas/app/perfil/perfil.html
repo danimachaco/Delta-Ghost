@@ -1,0 +1,230 @@
+@switch (estado()) {
+  @case ('cargando') {
+    <div class="cargando" aria-busy="true" aria-label="Cargando tu perfil">
+      <div class="esqueleto avatar-esqueleto"></div>
+      <div class="esqueleto linea"></div>
+      <div class="esqueleto linea corta"></div>
+    </div>
+  }
+
+  @case ('error') {
+    <div class="aviso" role="alert">
+      <p>{{ mensajeError() }}</p>
+      <button type="button" class="boton" (click)="cargar()">Reintentar</button>
+    </div>
+  }
+
+  @case ('listo') {
+    @if (perfil(); as p) {
+      <!-- Cabecera: foto, nombre, usuario y frase -->
+      <section class="cabecera" aria-labelledby="nombre-perfil">
+        <div class="foto">
+          @if (p.foto) {
+            <img [src]="p.foto" [alt]="'Foto de perfil de ' + p.nombre" />
+          } @else {
+            <span class="inicial" aria-hidden="true">{{ inicial() }}</span>
+          }
+          <!-- La cámara cambia la foto: en el móvil deja hacer una nueva o elegir de la galería -->
+          <label class="cambiar-foto" [class.ocupado]="subiendoFoto()">
+            <input
+              type="file"
+              accept="image/*"
+              class="solo-lector"
+              (change)="elegirFoto($event)"
+              [disabled]="subiendoFoto()"
+            />
+            <app-icono nombre="camara" />
+            <span class="solo-lector">{{ p.foto ? 'Cambiar la foto' : 'Poner una foto' }}</span>
+          </label>
+        </div>
+        <h2 id="nombre-perfil">{{ p.nombre }}</h2>
+        <p class="usuario">&#64;{{ p.username }} · #{{ p.id }}</p>
+        @if (p.lema) {
+          <p class="lema">“{{ p.lema }}”</p>
+        }
+        <p class="desde">{{ desde() }}</p>
+        @if (p.foto) {
+          <button type="button" class="enlace pequeno" (click)="quitarFoto()">
+            Quitar la foto
+          </button>
+        }
+      </section>
+
+      @if (aviso(); as texto) {
+        <p class="mensaje exito" role="status">{{ texto }}</p>
+      }
+      @if (errorAccion(); as texto) {
+        <p class="mensaje fallo" role="alert">{{ texto }}</p>
+      }
+
+      <!-- Tus números -->
+      <section class="bloque" aria-labelledby="titulo-numeros">
+        <h2 id="titulo-numeros">Tus números</h2>
+        <dl class="cifras">
+          @for (cifra of cifras(); track cifra.nombre) {
+            <div class="cifra">
+              <span class="emoji" aria-hidden="true">{{ cifra.emoji }}</span>
+              <dd>{{ cifra.valor }}</dd>
+              <dt>{{ cifra.nombre }}</dt>
+            </div>
+          }
+        </dl>
+        @if (cuerpo(); as c) {
+          <dl class="cuerpo">
+            <div>
+              <dt>Peso</dt>
+              <dd>{{ c.peso }}</dd>
+            </div>
+            <div>
+              <dt>Altura</dt>
+              <dd>{{ c.altura }}</dd>
+            </div>
+            <div>
+              <dt>IMC</dt>
+              <dd>{{ c.imc }}</dd>
+            </div>
+          </dl>
+        } @else {
+          <p class="suave pista">Añade tu peso y tu altura en «Editar perfil» para ver tu IMC.</p>
+        }
+      </section>
+
+      <!-- Logros y medallas -->
+      <section class="bloque" aria-labelledby="titulo-logros">
+        <div class="titulo-con-dato">
+          <h2 id="titulo-logros">Logros</h2>
+          <span class="contador">
+            <app-icono nombre="trofeo" />
+            {{ conseguidos() }} de {{ logros().length }}
+          </span>
+        </div>
+        <ul class="medallas">
+          @for (logro of logros(); track logro.id) {
+            <li
+              class="medalla"
+              [class.conseguida]="logro.conseguido"
+              [class.bronce]="logro.nivel === 'bronce'"
+              [class.plata]="logro.nivel === 'plata'"
+              [class.oro]="logro.nivel === 'oro'"
+            >
+              <span class="insignia" aria-hidden="true">{{ logro.emoji }}</span>
+              <span class="nombre-logro">{{ logro.nombre }}</span>
+              <span class="descripcion">{{ logro.descripcion }}</span>
+              @if (logro.conseguido) {
+                <span class="estado-logro">✓ Conseguido</span>
+              } @else {
+                <span
+                  class="barra"
+                  role="progressbar"
+                  [attr.aria-label]="'Progreso de ' + logro.nombre"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-valuenow]="logro.progreso * 100 | number: '1.0-0'"
+                >
+                  <span class="relleno" [style.width.%]="logro.progreso * 100"></span>
+                </span>
+                <span class="estado-logro">{{ logro.textoProgreso }}</span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+
+      <!-- Editar perfil -->
+      <section class="bloque" aria-labelledby="titulo-editar">
+        @if (!editando()) {
+          <button type="button" class="boton ancho" id="titulo-editar" (click)="editar()">
+            <app-icono nombre="lapiz" />
+            Editar perfil
+          </button>
+        } @else {
+          <h2 id="titulo-editar">Editar perfil</h2>
+          <form class="formulario" [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+            <label for="perfil-nombre">Nombre</label>
+            <input
+              id="perfil-nombre"
+              formControlName="nombre"
+              autocomplete="name"
+              [attr.aria-invalid]="mostrarError('nombre')"
+            />
+            @if (mostrarError('nombre')) {
+              <span class="error-campo">Escribe tu nombre (40 caracteres como máximo).</span>
+            }
+
+            <label for="perfil-usuario">Nombre de usuario</label>
+            <input
+              id="perfil-usuario"
+              formControlName="username"
+              autocapitalize="none"
+              spellcheck="false"
+              [attr.aria-invalid]="mostrarError('username')"
+            />
+            @if (mostrarError('username')) {
+              <span class="error-campo">
+                Entre 3 y 20 letras, números, puntos o guiones bajos.
+              </span>
+            }
+
+            <div class="dos-columnas">
+              <div>
+                <label for="perfil-peso">Peso (kg)</label>
+                <input
+                  id="perfil-peso"
+                  type="number"
+                  inputmode="decimal"
+                  step="0.1"
+                  formControlName="pesoKg"
+                  [attr.aria-invalid]="mostrarError('pesoKg')"
+                />
+                @if (mostrarError('pesoKg')) {
+                  <span class="error-campo">Entre 20 y 300 kg.</span>
+                }
+              </div>
+              <div>
+                <label for="perfil-altura">Altura (cm)</label>
+                <input
+                  id="perfil-altura"
+                  type="number"
+                  inputmode="numeric"
+                  formControlName="alturaCm"
+                  [attr.aria-invalid]="mostrarError('alturaCm')"
+                />
+                @if (mostrarError('alturaCm')) {
+                  <span class="error-campo">Entre 100 y 250 cm.</span>
+                }
+              </div>
+            </div>
+
+            <label for="perfil-lema">Tu frase</label>
+            <input
+              id="perfil-lema"
+              formControlName="lema"
+              maxlength="120"
+              placeholder="Cada kilómetro cuenta"
+            />
+
+            <div class="botones">
+              <button type="submit" class="boton" [disabled]="guardando()">
+                {{ guardando() ? 'Guardando…' : 'Guardar' }}
+              </button>
+              <button type="button" class="enlace" (click)="cancelar()">Cancelar</button>
+            </div>
+          </form>
+        }
+      </section>
+
+      <!-- Más -->
+      <section class="bloque" aria-labelledby="titulo-mas">
+        <h2 id="titulo-mas">Más</h2>
+        <nav class="mas" aria-labelledby="titulo-mas">
+          <a routerLink="/reloj"><app-icono nombre="reloj" /> Reloj</a>
+          <a routerLink="/app/gps"><app-icono nombre="gps" /> GPS</a>
+          <a routerLink="/web"><app-icono nombre="web" /> Web</a>
+          <button type="button" (click)="auth.cerrarSesion()">
+            <app-icono nombre="salir" /> Salir
+          </button>
+        </nav>
+      </section>
+    }
+  }
+}

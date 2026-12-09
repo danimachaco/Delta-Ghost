@@ -1,0 +1,491 @@
+:host {
+  display: block;
+}
+
+h2 {
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+}
+
+/* ---- Cabecera con la foto ---- */
+.cabecera {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: -16px -16px 8px;
+  padding: 28px 16px 20px;
+  text-align: center;
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      color-mix(in srgb, var(--color-primario) 35%, transparent),
+      transparent 70%
+    ),
+    var(--color-superficie);
+}
+
+.cabecera h2 {
+  margin: 12px 0 2px;
+  font-size: 1.4rem;
+}
+
+.foto {
+  position: relative;
+  width: 104px;
+  height: 104px;
+}
+
+.foto img,
+.inicial {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 3px solid var(--color-primario);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-boton) 45%, transparent);
+}
+
+.foto img {
+  object-fit: cover;
+}
+
+.inicial {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, var(--color-primario), var(--color-boton));
+  color: #fff;
+  font-size: 2.6rem;
+  font-weight: 800;
+}
+
+.cambiar-foto {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--color-superficie);
+  border-radius: 50%;
+  background: var(--color-boton);
+  color: #fff;
+  cursor: pointer;
+  --icono: 20px;
+}
+
+.cambiar-foto:focus-within {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+}
+
+.cambiar-foto.ocupado {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.usuario {
+  margin: 0;
+  color: var(--color-primario);
+  font-weight: 600;
+}
+
+.lema {
+  max-width: 30ch;
+  margin: 8px 0 0;
+  font-style: italic;
+}
+
+.desde {
+  margin: 6px 0 0;
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+}
+
+/* ---- Bloques ---- */
+.bloque {
+  margin-top: 22px;
+}
+
+.titulo-con-dato {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.contador {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #f5b301 15%, transparent);
+  color: #f5c542;
+  font-size: 0.85rem;
+  font-weight: 700;
+  --icono: 16px;
+}
+
+/* ---- Cifras ---- */
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 0;
+}
+
+.cifra {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 6px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-fondo);
+  text-align: center;
+}
+
+.cifra .emoji {
+  font-size: 1.3rem;
+}
+
+.cifra dd {
+  margin: 4px 0 2px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.cifra dt {
+  color: var(--color-texto-suave);
+  font-size: 0.75rem;
+}
+
+.cuerpo {
+  display: flex;
+  justify-content: space-around;
+  margin: 12px 0 0;
+  padding: 10px;
+  border-radius: var(--radio);
+  background: var(--color-fondo);
+  text-align: center;
+}
+
+.cuerpo dt {
+  color: var(--color-texto-suave);
+  font-size: 0.75rem;
+}
+
+.cuerpo dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+}
+
+.pista {
+  margin: 10px 0 0;
+  font-size: 0.85rem;
+}
+
+/* ---- Medallas ---- */
+.medallas {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.medalla {
+  --metal: #cd7f32;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 10px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-fondo);
+  text-align: center;
+}
+
+.medalla.plata {
+  --metal: #c0c7d0;
+}
+
+.medalla.oro {
+  --metal: #f5c542;
+}
+
+.insignia {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border: 3px solid color-mix(in srgb, var(--metal) 35%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--metal) 8%, transparent);
+  font-size: 1.8rem;
+  /* Bloqueada: en gris; al conseguirla se enciende con su color */
+  filter: grayscale(1) opacity(0.45);
+}
+
+.medalla.conseguida {
+  border-color: color-mix(in srgb, var(--metal) 55%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--metal) 12%, transparent),
+    var(--color-fondo)
+  );
+}
+
+.medalla.conseguida .insignia {
+  border-color: var(--metal);
+  filter: none;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--metal) 45%, transparent);
+  animation: brillo 2.6s ease-in-out infinite;
+}
+
+@keyframes brillo {
+  50% {
+    box-shadow: 0 0 26px color-mix(in srgb, var(--metal) 70%, transparent);
+  }
+}
+
+.nombre-logro {
+  margin-top: 4px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.descripcion {
+  color: var(--color-texto-suave);
+  font-size: 0.75rem;
+}
+
+.barra {
+  width: 100%;
+  height: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-borde);
+}
+
+.relleno {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--color-boton), var(--color-primario));
+}
+
+.estado-logro {
+  color: var(--color-texto-suave);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.medalla.conseguida .estado-logro {
+  color: var(--metal);
+  font-weight: 700;
+}
+
+/* ---- Formulario ---- */
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.formulario label {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.formulario input {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: var(--radio);
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font: inherit;
+}
+
+.formulario input[aria-invalid='true'] {
+  border-color: var(--color-peor);
+}
+
+.error-campo {
+  color: var(--color-peor);
+  font-size: 0.8rem;
+}
+
+.dos-columnas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.dos-columnas > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.botones {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+/* ---- Botones y enlaces ---- */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-boton);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  --icono: 18px;
+}
+
+.boton:disabled {
+  opacity: 0.6;
+}
+
+.boton.ancho {
+  width: 100%;
+}
+
+.enlace {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--color-primario);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.enlace.pequeno {
+  margin-top: 4px;
+  font-size: 0.85rem;
+}
+
+.mas {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.mas a,
+.mas button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  --icono: 20px;
+}
+
+.mas a:hover,
+.mas button:hover {
+  border-color: var(--color-primario);
+}
+
+/* ---- Mensajes y carga ---- */
+.mensaje {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radio);
+  font-size: 0.9rem;
+}
+
+.exito {
+  border: 1px solid var(--color-mejor);
+  background: color-mix(in srgb, var(--color-mejor) 12%, transparent);
+}
+
+.fallo {
+  border: 1px solid var(--color-peor);
+  background: color-mix(in srgb, var(--color-peor) 12%, transparent);
+}
+
+.aviso {
+  padding: 32px 0;
+  text-align: center;
+}
+
+.suave {
+  color: var(--color-texto-suave);
+}
+
+.cargando {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 0;
+}
+
+.esqueleto {
+  border-radius: var(--radio);
+  background: var(--color-borde);
+  animation: latido 1.2s ease-in-out infinite;
+}
+
+.avatar-esqueleto {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+}
+
+.linea {
+  width: 60%;
+  height: 18px;
+}
+
+.linea.corta {
+  width: 35%;
+}
+
+@keyframes latido {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .medalla.conseguida .insignia,
+  .esqueleto {
+    animation: none;
+  }
+}

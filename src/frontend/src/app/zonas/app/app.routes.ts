@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from '../../core/guardias/auth-guard';
 import { AmigosPantalla } from './amigos/amigos';
+import { PerfilPantalla } from './perfil/perfil';
 import { AppInicio } from './app-inicio/app-inicio';
 import { GrabarRuta } from './grabar/grabar-ruta';
 import { ListaRutas } from './lista-rutas/lista-rutas';
@@ -31,6 +32,14 @@ export const APP_ROUTES: Routes = [
         canActivate: [authGuard],
         title: 'Ruta Fantasma · Amigos',
         data: { titulo: 'Amigos' },
+      },
+      // PS-94: perfil con tus números, logros y medallas (necesita sesión)
+      {
+        path: 'perfil',
+        component: PerfilPantalla,
+        canActivate: [authGuard],
+        title: 'Ruta Fantasma · Perfil',
+        data: { titulo: 'Perfil' },
       },
       // Estadísticas del corredor con Chart.js (PS-76): necesitan sesión, la API pide token
       {
