@@ -1,5 +1,8 @@
-import { Component, OnDestroy, OnInit, computed, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { MapaVivo } from '../../../compartido/componentes/mapa-vivo/mapa-vivo';
+import { Coordenada } from '../../../core/servicios/calculo';
 import { MotivoDescarte } from '../../../core/servicios/filtro-gps';
 import { ErrorGps, Gps } from '../../../core/servicios/gps';
 
@@ -27,7 +30,7 @@ function formatear(valor: number | undefined, decimales: number): string {
 
 /** Prototipo: muestra la posición GPS en vivo (HU-27). */
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, MapaVivo],
   selector: 'app-gps-pantalla',
   styleUrl: './gps-pantalla.css',
   templateUrl: './gps-pantalla.html',
@@ -38,6 +41,33 @@ export class GpsPantalla implements OnInit, OnDestroy {
   protected readonly posicion = this.gps.posicion;
   protected readonly error = this.gps.error;
 
+  /** PS-96: las últimas posiciones válidas, para dibujar la estela en el mapa */
+  protected readonly estela = signal<Coordenada[]>([]);
+
+  /**
+   * PS-96: calidad de la señal en 4 rayas, como la cobertura del móvil.
+   * ≤ 5 m excelente, ≤ 10 m muy buena, ≤ 20 m buena (sirve para grabar), más: débil.
+   */
+  protected readonly senal = computed(() => {
+    const p = this.posicion()?.precision;
+    if (p === undefined) return { rayas: 0, emoji: '📡', texto: 'Buscando satélites…' };
+    if (p <= 5) return { rayas: 4, emoji: '🟢', texto: 'Señal excelente' };
+    if (p <= 10) return { rayas: 3, emoji: '🟢', texto: 'Señal muy buena' };
+    if (p <= 20) return { rayas: 2, emoji: '🟡', texto: 'Señal buena' };
+    return { rayas: 1, emoji: '🔴', texto: 'Señal débil: sal a un sitio despejado' };
+  });
+  protected readonly rayas = [1, 2, 3, 4];
+
+  constructor() {
+    this.gps.lecturasValidas
+      .pipe(takeUntilDestroyed())
+      .subscribe((p) =>
+        this.estela.update((lista) =>
+          [...lista, { latitud: p.latitud, longitud: p.longitud }].slice(-200),
+        ),
+      );
+  }
+
   protected readonly latitud = computed(() => formatear(this.posicion()?.latitud, 6));
   protected readonly longitud = computed(() => formatear(this.posicion()?.longitud, 6));
   protected readonly precision = computed(() => {
@@ -46,7 +76,9 @@ export class GpsPantalla implements OnInit, OnDestroy {
   });
 
   /** Precisión aceptable: 20 m o menos (el mismo umbral que usará la grabación) */
-  protected readonly precisionBuena = computed(() => (this.posicion()?.precision ?? Infinity) <= 20);
+  protected readonly precisionBuena = computed(
+    () => (this.posicion()?.precision ?? Infinity) <= 20,
+  );
 
   /** Resumen del filtro: cuántas lecturas se han descartado y por qué la última */
   protected readonly descartadas = this.gps.descartadas;
