@@ -74,6 +74,27 @@ Al fusionar en `main`, Vercel vuelve a publicar la web con la dirección de la A
 (`src/frontend/src/environments/environment.ts`). El archivo [`src/frontend/vercel.json`](../src/frontend/vercel.json)
 hace que al recargar páginas como `/app/login` no salga un 404.
 
+### Comprobar la web publicada (PS-86)
+
+Con la dirección de producción (Vercel → proyecto → **Domains**), desde la raíz del repositorio:
+
+```
+bash scripts/comprobar-web.sh <dirección sin https://>
+```
+
+Solo lee, no crea datos. Comprueba que la web carga por HTTPS, que `/web`, `/app/login` y `/reloj` no dan 404 al
+abrirlos directamente, que están el manifiesto, el *service worker* y los iconos de la PWA, que la web llama a la API
+de Render (y no a `localhost`) y que la API acepta llamadas desde esa dirección (CORS).
+
+Lista de comprobación antes de la release v1.0:
+
+- [ ] El último despliegue de `main` en Vercel está en verde y `scripts/comprobar-web.sh` no da fallos
+- [ ] `scripts/comprobar-produccion.sh` (la API) tampoco
+- [ ] Registro e inicio de sesión funcionan desde la web publicada
+- [ ] La app se instala en un móvil real (icono y pantalla de inicio)
+- [ ] Prueba en un móvil real fuera del aula: GPS, carrera y guardado
+- [ ] La dirección de la web está en el README
+
 ## 4. HTTPS y seguridad (PS-84)
 
 | Tramo | Cómo va cifrado |

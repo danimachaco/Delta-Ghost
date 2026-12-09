@@ -33,6 +33,14 @@ Cuando la PR se fusiona en `main`, el PDF de la memoria (`docs/memoria.pdf`) se 
 - No edites `docs/memoria.pdf` a mano; se genera solo.
 - Las tareas están en **Issues** y en el tablero de **Projects** de GitHub.
 
+## App publicada
+
+- **Web:** _(pegar aquí la dirección de producción de Vercel)_ — se puede instalar como app desde el navegador del móvil.
+- **API:** https://ruta-fantasma-api.onrender.com/api/salud
+- Comprobar que todo responde: `bash scripts/comprobar-web.sh <dirección de la web sin https://>`
+  y `bash scripts/comprobar-produccion.sh` (ver `docs/despliegue.md`).
+- La primera carga puede tardar hasta un minuto: el backend gratis de Render se "duerme" tras 15 minutos sin uso.
+
 ## Ver y probar la app
 
 ### Sin instalar nada
