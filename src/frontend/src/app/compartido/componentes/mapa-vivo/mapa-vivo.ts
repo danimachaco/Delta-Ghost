@@ -49,6 +49,10 @@ export class MapaVivo {
   readonly rutaFondo = input<readonly Coordenada[]>([]);
   /** true para que el mapa te siga mientras te mueves */
   readonly seguir = input(true);
+  /** false para no reencuadrar el recorrido cada vez que cambia (al dibujar una ruta, PS-101) */
+  readonly encuadrar = input(true);
+  /** Punto en el que centrar el mapa la primera vez que llega (por ejemplo, donde estás al dibujar) */
+  readonly centro = input<Coordenada | null>(null);
   /** Texto para lectores de pantalla (el mapa es visual) */
   readonly descripcion = input('Mapa con tu posición');
 
@@ -59,7 +63,9 @@ export class MapaVivo {
   private readonly mapa = signal<L.Map | null>(null);
   /** true mientras el mapa sigue tu posición (se apaga si lo arrastras) */
   protected readonly siguiendo = signal(true);
-  private ajustado = false;
+  /** Última ruta de fondo encuadrada: se vuelve a encuadrar si cambia (PS-101) */
+  private fondoAjustado: readonly Coordenada[] | null = null;
+  private centrado = false;
 
   private readonly marcador = L.marker([0, 0], {
     icon: L.divIcon({
@@ -154,7 +160,7 @@ export class MapaVivo {
         this.salida.remove();
       }
       // Sin posición en vivo (por ejemplo, una ruta ya terminada) se encuadra el recorrido entero
-      if (!this.posicion() && recorrido.length > 1) {
+      if (!this.posicion() && recorrido.length > 1 && this.encuadrar()) {
         mapa.fitBounds(this.linea.getBounds(), { padding: [24, 24] });
       }
     });
@@ -165,10 +171,19 @@ export class MapaVivo {
       const fondo = this.rutaFondo();
       if (!mapa) return;
       this.fondo.setLatLngs(fondo.map((p) => [p.latitud, p.longitud]));
-      if (fondo.length > 1 && !this.ajustado && !this.posicion()) {
+      if (fondo.length > 1 && fondo !== this.fondoAjustado && !this.posicion()) {
         mapa.fitBounds(this.fondo.getBounds(), { padding: [24, 24] });
-        this.ajustado = true;
+        this.fondoAjustado = fondo;
       }
+    });
+
+    // Centro inicial: solo la primera vez, para no quitarte el sitio si ya has movido el mapa
+    effect(() => {
+      const mapa = this.mapa();
+      const centro = this.centro();
+      if (!mapa || !centro || this.centrado) return;
+      mapa.setView([centro.latitud, centro.longitud], 15);
+      this.centrado = true;
     });
   }
 

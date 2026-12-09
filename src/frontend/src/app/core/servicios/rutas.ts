@@ -18,6 +18,11 @@ export class Rutas {
     return this.api.get<Ruta[]>('rutas');
   }
 
+  /** Rutas de tus amigos para correrlas, con su autor → GET /api/rutas/amigos (PS-101) */
+  deAmigos(): Observable<Ruta[]> {
+    return this.api.get<Ruta[]>('rutas/amigos');
+  }
+
   /** Una ruta concreta → GET /api/rutas/{id} */
   obtener(id: string): Observable<Ruta> {
     return this.api.get<Ruta>(`rutas/${encodeURIComponent(id)}`);

@@ -13,7 +13,9 @@ describe('MapaVivo (PS-96)', () => {
 
   it('es una región con su descripción para los lectores de pantalla', async () => {
     const { el } = await crear({ descripcion: 'Mapa con tu ruta' });
-    expect(el.querySelector('[role="region"]')?.getAttribute('aria-label')).toBe('Mapa con tu ruta');
+    expect(el.querySelector('[role="region"]')?.getAttribute('aria-label')).toBe(
+      'Mapa con tu ruta',
+    );
   });
 
   it('enseña tu posición con el corredor y dibuja el recorrido con la bandera de salida', async () => {
