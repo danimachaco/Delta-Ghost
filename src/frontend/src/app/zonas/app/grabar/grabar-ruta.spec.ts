@@ -53,15 +53,18 @@ describe('GrabarRuta', () => {
   }
 
   const boton = (texto: string) =>
-    [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === texto) as
-      | HTMLButtonElement
-      | undefined;
+    // El botón de salida (PS-97) lleva además un emoji decorativo: se compara su etiqueta
+    [...el.querySelectorAll('button')].find(
+      (b) =>
+        b.textContent?.trim() === texto ||
+        b.querySelector('.texto-salida')?.textContent?.trim() === texto,
+    ) as HTMLButtonElement | undefined;
 
   /** Llega a la pantalla de resumen con una ruta de 3 puntos */
   async function grabarRutaCorta(): Promise<void> {
     exito(lectura(0, 1_000));
     await actualizar();
-    boton('Empezar')!.click();
+    boton('¡A correr!')!.click();
     exito(lectura(10, 6_000));
     await actualizar();
     exito(lectura(20, 11_000));
@@ -71,23 +74,23 @@ describe('GrabarRuta', () => {
   }
 
   it('no deja empezar hasta tener señal GPS fiable', async () => {
-    expect(boton('Empezar')?.disabled).toBe(true);
+    expect(boton('¡A correr!')?.disabled).toBe(true);
     expect(el.textContent).toContain('Buscando señal GPS');
 
     exito(lectura(0, 1_000, 60)); // precisión mala: sigue sin dejar
     await actualizar();
-    expect(boton('Empezar')?.disabled).toBe(true);
+    expect(boton('¡A correr!')?.disabled).toBe(true);
 
     exito(lectura(0, 2_000));
     await actualizar();
     expect(el.textContent).toContain('Señal GPS lista');
-    expect(boton('Empezar')?.disabled).toBe(false);
+    expect(boton('¡A correr!')?.disabled).toBe(false);
   });
 
   it('al empezar muestra el cronómetro y oculta el menú para no salir sin querer', async () => {
     exito(lectura(0, 1_000));
     await actualizar();
-    boton('Empezar')!.click();
+    boton('¡A correr!')!.click();
     await actualizar();
     expect(el.querySelector('.tiempo')?.textContent).toBe('0:00');
     expect(el.textContent).toContain('Grabando');
@@ -141,7 +144,7 @@ describe('GrabarRuta', () => {
   it('avisa si la ruta es demasiado corta para guardarla', async () => {
     exito(lectura(0, 1_000));
     await actualizar();
-    boton('Empezar')!.click();
+    boton('¡A correr!')!.click();
     await actualizar();
     boton('Terminar')!.click();
     await actualizar();
@@ -155,13 +158,13 @@ describe('GrabarRuta', () => {
     boton('Descartar')!.click();
     await actualizar();
     expect(TestBed.inject(Grabacion).estado()).toBe('parada');
-    expect(boton('Empezar')).toBeTruthy();
+    expect(boton('¡A correr!')).toBeTruthy();
   });
 
   it('al salir de la pantalla cancela la grabación y apaga el GPS', async () => {
     exito(lectura(0, 1_000));
     await actualizar();
-    boton('Empezar')!.click();
+    boton('¡A correr!')!.click();
     fixture.destroy();
     expect(TestBed.inject(Grabacion).estado()).toBe('parada');
     expect(mock.clearWatch).toHaveBeenCalledWith(3);

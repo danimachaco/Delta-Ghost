@@ -9,7 +9,10 @@
 }
 
 .barra {
-  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--color-borde);
 }
 
@@ -18,19 +21,87 @@
   font-size: 1.3rem;
 }
 
+.volver {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  border-radius: 50%;
+  color: var(--color-texto);
+  font-size: 1.3rem;
+  text-decoration: none;
+}
+
 .contenido {
   flex: 1;
   padding: 16px;
 }
 
+/* PS-96: mapa grande, que es lo primero que se mira */
+.mapa {
+  --alto-mapa: 46vh;
+  min-height: 260px;
+}
+
+/* Rayas de cobertura de la señal GPS */
+.senal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-fondo);
+}
+
+.rayas {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 22px;
+}
+
+.raya {
+  width: 6px;
+  border-radius: 2px;
+  background: var(--color-borde);
+}
+
+.raya:nth-child(1) {
+  height: 25%;
+}
+
+.raya:nth-child(2) {
+  height: 50%;
+}
+
+.raya:nth-child(3) {
+  height: 75%;
+}
+
+.raya:nth-child(4) {
+  height: 100%;
+}
+
+.raya.encendida {
+  background: var(--color-mejor);
+}
+
+.texto-senal {
+  font-weight: 600;
+}
+
 .datos {
   display: grid;
-  gap: 12px;
-  margin: 0 0 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 14px;
 }
 
 .dato {
-  padding: 16px;
+  padding: 12px 10px;
   border: 1px solid var(--color-borde);
   border-radius: var(--radio);
   background: var(--color-fondo);
@@ -38,16 +109,16 @@
 
 .dato dt {
   color: var(--color-texto-suave);
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  font-size: 0.72rem;
+  font-weight: 600;
 }
 
 .dato dd {
-  margin: 4px 0 0;
-  font-size: 1.8rem;
+  margin: 6px 0 0;
+  font-size: 1rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 /* Precisión de 20 m o menos: verde */
@@ -67,27 +138,19 @@
   font-size: 0.9rem;
 }
 
-.menu-inferior {
-  position: sticky;
-  bottom: 0;
+.pie {
+  margin: 8px 0 16px;
+}
+
+.boton {
   display: flex;
-  border-top: 1px solid var(--color-borde);
-  background: var(--color-superficie);
-}
-
-.menu-inferior a {
-  flex: 1;
-  padding: 14px 0;
-  text-align: center;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border-radius: 999px;
+  background: var(--color-boton);
+  color: #fff;
+  font-weight: 700;
   text-decoration: none;
-  color: var(--color-texto-suave);
-}
-
-.menu-inferior a:hover {
-  color: var(--color-primario);
-}
-
-/* Filtro de GPS (PS-32): separa el motivo del número de lecturas descartadas */
-.filtro .motivo {
-  margin-left: 0.3em;
 }

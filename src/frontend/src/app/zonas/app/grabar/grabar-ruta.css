@@ -9,13 +9,29 @@
 }
 
 .barra {
-  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--color-borde);
 }
 
 .barra h1 {
   margin: 0;
   font-size: 1.3rem;
+}
+
+.volver {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  border-radius: 50%;
+  color: var(--color-texto);
+  font-size: 1.3rem;
+  text-decoration: none;
 }
 
 .contenido {
@@ -31,6 +47,17 @@ h2 {
   font-size: 1.2rem;
 }
 
+/* PS-97: mapa con tu posición y lo que llevas grabado */
+.mapa {
+  --alto-mapa: 34vh;
+  min-height: 220px;
+}
+
+.mapa-final {
+  --alto-mapa: 30vh;
+}
+
+/* ---- Antes de empezar ---- */
 .senal {
   margin: 0;
   padding: 12px 16px;
@@ -42,15 +69,140 @@ h2 {
 .senal.lista {
   border-color: var(--color-mejor);
   color: var(--color-mejor);
+  font-weight: 600;
+}
+
+.buscando {
+  display: inline-block;
+  animation: girar 2s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.salida {
+  display: grid;
+  place-items: center;
+  padding: 18px 0 6px;
+}
+
+/* Botón de salida: un gran círculo con el corredor y anillos que laten cuando está listo */
+.boton-salida {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 150px;
+  height: 150px;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(145deg, var(--color-primario), var(--color-boton));
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--color-boton) 55%, transparent);
+  transition: transform 0.15s;
+}
+
+.boton-salida:disabled {
+  background: var(--color-borde);
+  box-shadow: none;
+  cursor: default;
+}
+
+.boton-salida:disabled .emoji-salida {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.boton-salida.listo:hover {
+  transform: scale(1.04);
+}
+
+.boton-salida:focus-visible {
+  outline: 3px solid var(--color-texto);
+  outline-offset: 4px;
+}
+
+.emoji-salida {
+  font-size: 3.2rem;
+  line-height: 1;
+}
+
+.texto-salida {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.anillo {
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--color-primario);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.boton-salida.listo .anillo {
+  animation: latir 2s ease-out infinite;
+}
+
+.boton-salida.listo .anillo.segundo {
+  animation-delay: 1s;
+}
+
+@keyframes latir {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+.consejos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.consejos li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radio);
+  background: var(--color-fondo);
+  color: var(--color-texto-suave);
+  font-size: 0.9rem;
+}
+
+/* ---- Grabando ---- */
+.cabecera-grabando {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .grabando {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
   margin: 0;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-peor) 15%, transparent);
   color: var(--color-peor);
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
 .punto-rojo {
@@ -58,38 +210,33 @@ h2 {
   height: 10px;
   border-radius: 50%;
   background: var(--color-peor);
-  animation: latido 1.2s ease-in-out infinite;
+  animation: parpadeo 1s ease-in-out infinite;
 }
 
-@keyframes latido {
+@keyframes parpadeo {
   50% {
-    opacity: 0.3;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .punto-rojo {
-    animation: none;
+    opacity: 0.25;
   }
 }
 
 .tiempo {
-  margin: 0;
-  text-align: center;
-  font-size: 3.5rem;
-  font-weight: 700;
+  margin: 6px 0 0;
+  font-size: 3.4rem;
+  font-weight: 800;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
 .datos {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
   margin: 0;
 }
 
 .dato {
-  padding: 12px;
+  padding: 12px 10px;
   border: 1px solid var(--color-borde);
   border-radius: var(--radio);
   background: var(--color-fondo);
@@ -99,15 +246,88 @@ h2 {
 .dato dt {
   color: var(--color-texto-suave);
   font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-weight: 600;
 }
 
 .dato dd {
-  margin: 4px 0 0;
-  font-size: 1.1rem;
-  font-weight: 700;
+  margin: 6px 0 0;
+  font-size: 1.15rem;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+
+/* ---- Terminada ---- */
+.celebracion {
+  font-size: 1.5rem;
+  text-align: center;
+}
+
+/* ---- Formulario y botones ---- */
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+label {
+  font-weight: 600;
+}
+
+input {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: var(--radio);
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font: inherit;
+}
+
+input:focus {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+input.invalido {
+  border-color: var(--color-peor);
+}
+
+.error-campo {
+  color: var(--color-peor);
+  font-size: 0.85rem;
+}
+
+.boton {
+  min-height: 48px;
+  padding: 13px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-boton);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.boton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.boton.secundario {
+  border: 1px solid var(--color-borde-control);
+  background: transparent;
+  color: var(--color-texto);
+}
+
+.boton-grande {
+  min-height: 56px;
+  font-size: 1.15rem;
+}
+
+.boton.terminar {
+  background: var(--reloj-boton-terminar);
 }
 
 .aviso-error {
@@ -124,75 +344,6 @@ h2 {
   font-size: 0.9rem;
 }
 
-form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-label {
-  font-weight: 600;
-}
-
-input {
-  padding: 12px 14px;
-  border: 1px solid var(--color-borde-control);
-  border-radius: var(--radio);
-  background: var(--color-fondo);
-  color: var(--color-texto);
-  font: inherit;
-}
-
-input:focus {
-  outline: 2px solid var(--color-primario);
-  outline-offset: 1px;
-}
-
-input.invalido {
-  border-color: var(--color-peor);
-}
-
-.error-campo {
-  color: var(--color-peor);
-  font-size: 0.85rem;
-}
-
-.boton {
-  padding: 13px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--color-boton);
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.boton:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.boton:focus-visible {
-  outline: 2px solid var(--color-texto);
-  outline-offset: 2px;
-}
-
-.boton-grande {
-  padding: 18px;
-  font-size: 1.2rem;
-}
-
-.boton.terminar {
-  background: var(--color-peor);
-}
-
-.boton.secundario {
-  border: 1px solid var(--color-borde);
-  background: transparent;
-  color: var(--color-texto);
-}
-
 .menu-inferior {
   position: sticky;
   bottom: 0;
@@ -204,11 +355,19 @@ input.invalido {
 .menu-inferior a {
   flex: 1;
   padding: 14px 0;
+  color: var(--color-texto-suave);
   text-align: center;
   text-decoration: none;
-  color: var(--color-texto-suave);
 }
 
-.menu-inferior a:hover {
-  color: var(--color-primario);
+@media (prefers-reduced-motion: reduce) {
+  .buscando,
+  .punto-rojo,
+  .boton-salida.listo .anillo {
+    animation: none;
+  }
+
+  .boton-salida {
+    transition: none;
+  }
 }

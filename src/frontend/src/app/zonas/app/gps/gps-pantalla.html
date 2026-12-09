@@ -1,4 +1,5 @@
 <header class="barra">
+  <a class="volver" routerLink="/app" aria-label="Volver a Rutas">←</a>
   <h1>Mi posición GPS</h1>
 </header>
 
@@ -7,36 +8,53 @@
     <p class="aviso-error" role="alert">{{ mensaje }}</p>
   }
 
+  <!-- PS-96: mapa con tu posición, el círculo de precisión y la estela de las últimas lecturas -->
+  <app-mapa-vivo
+    class="mapa"
+    [posicion]="posicion()"
+    [precision]="posicion()?.precision ?? null"
+    [recorrido]="estela()"
+    descripcion="Mapa con tu posición GPS actual"
+  />
+
+  <!-- Calidad de la señal, como las rayas de cobertura del móvil -->
+  <section class="senal" aria-live="polite">
+    <span class="rayas" aria-hidden="true">
+      @for (raya of rayas; track raya) {
+        <span class="raya" [class.encendida]="senal().rayas >= raya"></span>
+      }
+    </span>
+    <span class="texto-senal">{{ senal().emoji }} {{ senal().texto }}</span>
+  </section>
+
   @if (!posicion() && !error()) {
     <p class="suave">Buscando señal GPS…</p>
   }
 
   <dl class="datos">
     <div class="dato">
-      <dt>Latitud</dt>
+      <dt><span aria-hidden="true">🧭</span> Latitud</dt>
       <dd class="latitud">{{ latitud() }}</dd>
     </div>
     <div class="dato">
-      <dt>Longitud</dt>
+      <dt><span aria-hidden="true">🌐</span> Longitud</dt>
       <dd class="longitud">{{ longitud() }}</dd>
     </div>
     <div class="dato">
-      <dt>Precisión</dt>
+      <dt><span aria-hidden="true">🎯</span> Precisión</dt>
       <dd class="precision" [class.buena]="precisionBuena()">{{ precision() }}</dd>
     </div>
   </dl>
 
   <!-- Filtro de GPS (PS-32): lecturas que no se usarán para medir la carrera -->
   <p class="filtro suave" aria-live="polite">
-    Lecturas descartadas: <strong>{{ descartadas() }}</strong>
+    <span aria-hidden="true">🧹</span> Lecturas descartadas: <strong>{{ descartadas() }}</strong>
     @if (motivoDescarte(); as motivo) {
       <span class="motivo">(la última por {{ motivo }})</span>
     }
   </p>
 
-  <p class="suave">Los datos se actualizan solos cuando te mueves.</p>
-</main>
+  <p class="suave pie">La línea morada es tu estela: el GPS la dibuja solo cuando te mueves.</p>
 
-<nav class="menu-inferior">
-  <a routerLink="/app">← Volver a Rutas</a>
-</nav>
+  <a class="boton" routerLink="/app/grabar"> <span aria-hidden="true">🔴</span> Grabar una ruta </a>
+</main>

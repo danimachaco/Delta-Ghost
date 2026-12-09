@@ -1,6 +1,8 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { MapaVivo } from '../../../compartido/componentes/mapa-vivo/mapa-vivo';
+import { Coordenada } from '../../../core/servicios/calculo';
 import {
   formatearDuracion,
   formatearFecha,
@@ -17,7 +19,8 @@ export const MAX_NOMBRE = 60;
 
 /** Mensajes cortos para cada error del GPS (la ayuda completa está en la pantalla GPS) */
 const ERRORES_GPS: Record<ErrorGps, string> = {
-  'permiso-denegado': 'Necesitamos permiso de ubicación para grabar. Actívalo en el navegador y recarga.',
+  'permiso-denegado':
+    'Necesitamos permiso de ubicación para grabar. Actívalo en el navegador y recarga.',
   'no-disponible': 'No hay señal GPS. Comprueba que la ubicación está activada.',
   'tiempo-agotado': 'El GPS tarda en responder. Seguimos intentándolo…',
   'no-soportado': 'Este navegador no permite usar la ubicación.',
@@ -28,7 +31,7 @@ const ERRORES_GPS: Record<ErrorGps, string> = {
  * 1. Espera a tener señal GPS fiable → 2. graba mientras corres → 3. resumen y guardar con un nombre.
  */
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, MapaVivo],
   selector: 'app-grabar-ruta',
   styleUrl: './grabar-ruta.css',
   templateUrl: './grabar-ruta.html',
@@ -49,6 +52,18 @@ export class GrabarRuta implements OnInit, OnDestroy {
   );
   protected readonly ritmo = computed(() => formatearRitmo(this.grabacion.ritmo()));
   protected readonly numeroPuntos = computed(() => this.grabacion.puntos().length);
+
+  /** PS-97: tu posición para el mapa (la lectura en bruto, así se ve antes de tener señal fiable) */
+  protected readonly posicionMapa = computed<Coordenada | null>(() => {
+    if (this.grabacion.estado() === 'terminada') return null;
+    const p = this.gps.posicion();
+    return p ? { latitud: p.latitud, longitud: p.longitud } : null;
+  });
+  protected readonly precisionMapa = computed(() => this.gps.posicion()?.precision ?? null);
+  /** PS-97: lo que llevas grabado, dibujado en el mapa */
+  protected readonly recorrido = computed<Coordenada[]>(() =>
+    this.grabacion.puntos().map(({ latitud, longitud }) => ({ latitud, longitud })),
+  );
   /** El backend necesita al menos 2 puntos para guardar una ruta */
   protected readonly demasiadoCorta = computed(() => this.numeroPuntos() < 2);
 

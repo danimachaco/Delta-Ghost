@@ -1,82 +1,137 @@
 <header class="barra">
+  @if (grabacion.estado() !== 'grabando') {
+    <a class="volver" routerLink="/app" aria-label="Volver a Rutas">←</a>
+  }
   <h1>Grabar ruta</h1>
 </header>
 
 <main class="contenido">
   @switch (grabacion.estado()) {
-    <!-- 1. Antes de empezar: esperar a tener señal GPS fiable -->
+    <!-- 1. Antes de empezar: el mapa con tu posición y el gran botón de salida -->
     @case ('parada') {
+      <app-mapa-vivo
+        class="mapa"
+        [posicion]="posicionMapa()"
+        [precision]="precisionMapa()"
+        descripcion="Mapa con tu posición antes de empezar a grabar"
+      />
+
       <section class="estado-gps" aria-live="polite">
         @if (errorGps(); as error) {
           <p class="aviso-error" role="alert">{{ error }}</p>
         } @else if (senalLista()) {
-          <p class="senal lista">● Señal GPS lista{{ precision() ? ' · precisión ' + precision() : '' }}</p>
+          <p class="senal lista">
+            ● Señal GPS lista{{ precision() ? ' · precisión ' + precision() : '' }}
+          </p>
         } @else {
           <p class="senal">
-            Buscando señal GPS fiable…{{ precision() ? ' (precisión actual ' + precision() + ')' : '' }}
+            <span class="buscando" aria-hidden="true">📡</span>
+            Buscando señal GPS fiable…{{
+              precision() ? ' (precisión actual ' + precision() + ')' : ''
+            }}
           </p>
         }
       </section>
 
-      <p class="suave">Pulsa Empezar cuando estés en la salida. Mantén la pantalla en esta página mientras corres.</p>
+      <!-- PS-97: un botón de salida grande y animado en lugar de un simple "Empezar" -->
+      <div class="salida">
+        <button
+          type="button"
+          class="boton-salida"
+          [class.listo]="grabacion.puedeEmpezar()"
+          (click)="empezar()"
+          [disabled]="!grabacion.puedeEmpezar()"
+        >
+          <span class="anillo" aria-hidden="true"></span>
+          <span class="anillo segundo" aria-hidden="true"></span>
+          <span class="emoji-salida" aria-hidden="true">🏃</span>
+          <span class="texto-salida">¡A correr!</span>
+        </button>
+      </div>
 
-      <button type="button" class="boton boton-grande" (click)="empezar()" [disabled]="!grabacion.puedeEmpezar()">
-        Empezar
-      </button>
+      <ul class="consejos">
+        <li><span aria-hidden="true">📍</span> Ponte en la salida de tu ruta</li>
+        <li><span aria-hidden="true">📱</span> Deja la app abierta en esta pantalla</li>
+        <li><span aria-hidden="true">🏁</span> Pulsa Terminar al llegar a la meta</li>
+      </ul>
     }
 
-    <!-- 2. Grabando -->
+    <!-- 2. Grabando: cronómetro grande, el mapa dibujando tu ruta y tus datos -->
     @case ('grabando') {
-      <p class="grabando" aria-live="polite"><span class="punto-rojo" aria-hidden="true"></span> Grabando</p>
-      <p class="tiempo">{{ tiempo() }}</p>
+      <div class="cabecera-grabando">
+        <p class="grabando" aria-live="polite">
+          <span class="punto-rojo" aria-hidden="true"></span> Grabando
+        </p>
+        <p class="tiempo">{{ tiempo() }}</p>
+      </div>
+
+      <app-mapa-vivo
+        class="mapa"
+        [posicion]="posicionMapa()"
+        [precision]="precisionMapa()"
+        [recorrido]="recorrido()"
+        descripcion="Mapa con la ruta que llevas grabada"
+      />
 
       <dl class="datos">
         <div class="dato">
-          <dt>Distancia</dt>
+          <dt><span aria-hidden="true">📏</span> Distancia</dt>
           <dd class="distancia">{{ distancia() }}</dd>
         </div>
         <div class="dato">
-          <dt>Ritmo</dt>
+          <dt><span aria-hidden="true">💨</span> Ritmo</dt>
           <dd class="ritmo">{{ ritmo() }}</dd>
         </div>
         <div class="dato">
-          <dt>Puntos</dt>
+          <dt><span aria-hidden="true">📍</span> Puntos</dt>
           <dd class="puntos">{{ numeroPuntos() }}</dd>
         </div>
       </dl>
 
       <p class="suave">Lecturas del GPS descartadas por el filtro: {{ descartadas() }}</p>
 
-      <button type="button" class="boton boton-grande terminar" (click)="terminar()">Terminar</button>
+      <button type="button" class="boton boton-grande terminar" (click)="terminar()">
+        Terminar
+      </button>
     }
 
     <!-- 3. Resumen y guardar -->
     @case ('terminada') {
-      <h2>Ruta terminada</h2>
+      <h2 class="celebracion"><span aria-hidden="true">🎉</span> ¡Ruta terminada!</h2>
+
+      @if (!demasiadoCorta()) {
+        <app-mapa-vivo
+          class="mapa mapa-final"
+          [recorrido]="recorrido()"
+          [seguir]="false"
+          descripcion="Mapa de la ruta que acabas de grabar"
+        />
+      }
 
       <dl class="datos">
         <div class="dato">
-          <dt>Tiempo</dt>
+          <dt><span aria-hidden="true">⏱️</span> Tiempo</dt>
           <dd class="tiempo-final">{{ tiempo() }}</dd>
         </div>
         <div class="dato">
-          <dt>Distancia</dt>
+          <dt><span aria-hidden="true">📏</span> Distancia</dt>
           <dd class="distancia">{{ distancia() }}</dd>
         </div>
         <div class="dato">
-          <dt>Ritmo</dt>
+          <dt><span aria-hidden="true">💨</span> Ritmo</dt>
           <dd class="ritmo">{{ ritmo() }}</dd>
         </div>
       </dl>
 
       @if (demasiadoCorta()) {
         <p class="aviso-error" role="alert">
-          La ruta es demasiado corta para guardarla: hacen falta al menos 2 puntos GPS. Muévete un poco más y vuelve a intentarlo.
+          La ruta es demasiado corta para guardarla: hacen falta al menos 2 puntos GPS. Muévete un
+          poco más y vuelve a intentarlo.
         </p>
         <button type="button" class="boton" (click)="descartar()">Volver a empezar</button>
       } @else {
         <form [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
-          <label for="nombre">Nombre de la ruta</label>
+          <label for="nombre">Ponle nombre a tu ruta</label>
           <input
             id="nombre"
             type="text"
@@ -95,7 +150,12 @@
           <button type="submit" class="boton" [disabled]="enviando()">
             {{ enviando() ? 'Guardando…' : 'Guardar ruta' }}
           </button>
-          <button type="button" class="boton secundario" (click)="descartar()" [disabled]="enviando()">
+          <button
+            type="button"
+            class="boton secundario"
+            (click)="descartar()"
+            [disabled]="enviando()"
+          >
             Descartar
           </button>
         </form>
