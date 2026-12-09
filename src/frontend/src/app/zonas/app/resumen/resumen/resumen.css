@@ -133,3 +133,104 @@ h2 {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* ---- PS-98: resumen al estilo de Strava ---- */
+.actividad {
+  margin: 0 0 10px;
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+}
+
+h2 {
+  margin: 22px 0 10px;
+  font-size: 1.05rem;
+}
+
+.mapa-actividad {
+  --alto-mapa: 280px;
+  margin-top: 16px;
+}
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0 0;
+}
+
+.cifra {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 6px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-fondo);
+  text-align: center;
+}
+
+.cifra .emoji {
+  font-size: 1.2rem;
+}
+
+.cifra dd {
+  margin: 4px 0 2px;
+  font-size: 1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.cifra dt {
+  color: var(--color-texto-suave);
+  font-size: 0.72rem;
+}
+
+.parciales {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parciales li {
+  display: grid;
+  grid-template-columns: 2.2em 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.parciales .km {
+  color: var(--color-texto-suave);
+  font-weight: 700;
+  text-align: right;
+}
+
+.barra-parcial {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-fondo);
+}
+
+.barra-parcial .relleno {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--color-boton), var(--color-primario));
+}
+
+.parciales li.rapido .relleno {
+  background: linear-gradient(90deg, #e8590c, #f5b301);
+}
+
+.ritmo-parcial {
+  min-width: 6.5em;
+  font-weight: 700;
+  text-align: right;
+}
+
+.desnivel {
+  margin: -4px 0 8px;
+}

@@ -5,6 +5,13 @@
 
 <main class="contenido">
   @if (hayCarrera()) {
+    <!-- PS-98: cabecera de la actividad, como en Strava -->
+    <p class="actividad">
+      <span aria-hidden="true">🏃</span> Carrera contra tu sombra
+      @if (cuando(); as texto) {
+        · {{ texto }}
+      }
+    </p>
     <section class="total" [class.mejor]="mejoro()" [class.peor]="!mejoro()">
       <span class="etiqueta">{{ carrera().rutaNombre }} · {{ distanciaKm() }} km</span>
       <span class="tiempo">{{ tiempo() }}</span>
@@ -18,6 +25,65 @@
       </p>
     } @else {
       <p class="mensaje suave">No has batido a tu sombra esta vez. ¡A por la próxima!</p>
+    }
+
+    <!-- PS-98: la línea que has corrido de verdad, sobre la ruta que tocaba (en discontinua) -->
+    @if (hayMapa()) {
+      <app-mapa-vivo
+        class="mapa-actividad"
+        [recorrido]="recorrido()"
+        [rutaFondo]="rutaPlan()"
+        [seguir]="false"
+        descripcion="Mapa con la línea que has corrido sobre la ruta"
+      />
+    }
+
+    <dl class="cifras">
+      @for (cifra of cifras(); track cifra.nombre) {
+        <div class="cifra">
+          <span class="emoji" aria-hidden="true">{{ cifra.emoji }}</span>
+          <dd>{{ cifra.valor }}</dd>
+          <dt>{{ cifra.nombre }}</dt>
+        </div>
+      }
+    </dl>
+
+    @if (parciales().length > 0) {
+      <h2>Parciales por km</h2>
+      <ol class="parciales">
+        @for (parcial of parciales(); track parcial.km) {
+          <li [class.rapido]="parcial.masRapido">
+            <span class="km">{{ parcial.km }}</span>
+            <span class="barra-parcial" aria-hidden="true">
+              <span class="relleno" [style.width.%]="parcial.ancho"></span>
+            </span>
+            <span class="ritmo-parcial">
+              {{ parcial.ritmo }}
+              @if (parcial.masRapido) {
+                <span class="fuego" aria-label="tu km más rápido">🔥</span>
+              }
+            </span>
+          </li>
+        }
+      </ol>
+    }
+
+    @if (hayPerfil()) {
+      <h2>Perfil de altura</h2>
+      @if (desnivel(); as d) {
+        <p class="suave desnivel">
+          <span aria-hidden="true">⛰️</span> +{{ d.subida }} m · −{{ d.bajada }} m · de
+          {{ d.minima }} a {{ d.maxima }} m
+        </p>
+      }
+      <app-grafico
+        tipo="line"
+        [etiquetas]="etiquetasPerfil()"
+        [valores]="alturasPerfil()"
+        nombreSerie="Altura"
+        [formato]="formatoAltura"
+        [descripcion]="descripcionPerfil()"
+      />
     }
 
     <h2>Sectores</h2>
