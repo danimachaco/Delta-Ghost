@@ -24,6 +24,13 @@ describe('Rutas', () => {
     servidor.expectOne({ method: 'GET', url: `${base}/rutas` }).flush([]);
   });
 
+  it('mejoresSectores() pide GET /api/rutas/{id}/sectores/mejores (PS-67)', () => {
+    rutas.mejoresSectores('abc').subscribe();
+    servidor
+      .expectOne({ method: 'GET', url: `${base}/rutas/abc/sectores/mejores` })
+      .flush({ rutaId: 'abc', sectores: [], tiempoIdealSegundos: 0 });
+  });
+
   it('obtener() pide GET /api/rutas/{id}', () => {
     rutas.obtener('abc').subscribe();
     servidor.expectOne({ method: 'GET', url: `${base}/rutas/abc` }).flush({});

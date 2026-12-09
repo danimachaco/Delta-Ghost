@@ -5,7 +5,8 @@ import { PosicionGps } from '../modelos/punto-gps';
 import { PuntoGps, Ruta } from '../modelos/ruta';
 import { Sombra } from '../modelos/sombra';
 import { AvisoSector } from './aviso-sector';
-import { Carrera, MARGEN_SIN_LECTURAS_S } from './carrera';
+import { Carrera, MARGEN_SIN_LECTURAS_S, fraseSector } from './carrera';
+import { Voz } from './voz';
 import { Cronometro } from './cronometro';
 import { Gps } from './gps';
 import { PantallaEncendida } from './pantalla-encendida';
@@ -321,6 +322,77 @@ describe('Carrera', () => {
       expect(carrera.sectoresTerminados().length).toBe(1);
       carrera.descartar();
       expect(carrera.sectoresTerminados()).toEqual([]);
+    });
+  });
+  describe('PS-90: sector morado y avisos por voz', () => {
+    // La sombra con sus 2 sectores de 100 m (50 s cada uno), como los manda el backend
+    const conSectores = {
+      ...sombra,
+      sectores: [
+        { numero: 1, puntoInicio: 0, puntoFin: 1, tiempoSegundos: 50 },
+        { numero: 2, puntoInicio: 1, puntoFin: 2, tiempoSegundos: 100 },
+      ],
+    };
+
+    it('si bates el mejor sector de todos los corredores, el destello es morado', () => {
+      const avisar = vi.spyOn(TestBed.inject(AvisoSector), 'avisar');
+      // El mejor sector 1 de la ruta es de 45 s y el 2 de 42 s
+      carrera.iniciar(ruta, conSectores, [
+        { numero: 1, tiempoSegundos: 45 },
+        { numero: 2, tiempoSegundos: 42 },
+      ]);
+      correr(40, 100); // 40 s: más rápido que todos → morado
+      expect(avisar).toHaveBeenLastCalledWith('morado');
+      correr(45, 200); // 45 s: mejor que la sombra (50) pero no que el mejor (42) → verde
+      expect(avisar).toHaveBeenLastCalledWith('mejor');
+    });
+
+    it('sin mejores sectores, o si no cuadran con los de la sombra, no hay morado', () => {
+      const avisar = vi.spyOn(TestBed.inject(AvisoSector), 'avisar');
+      // La sombra no trae sectores: la ruta se divide sola y los mejores no se pueden comparar
+      carrera.iniciar(ruta, sombra, [
+        { numero: 1, tiempoSegundos: 45 },
+        { numero: 2, tiempoSegundos: 42 },
+      ]);
+      correr(40, 100);
+      expect(avisar).toHaveBeenLastCalledWith('mejor');
+    });
+
+    it('dice por voz cómo ha ido cada sector y el resultado en la meta', () => {
+      const decir = vi.spyOn(TestBed.inject(Voz), 'decir');
+      carrera.iniciar(ruta, conSectores);
+      correr(40, 100);
+      expect(decir).toHaveBeenLastCalledWith('Sector 1. 10 segundos mejor que tu sombra');
+      correr(60, 200);
+      expect(decir).toHaveBeenCalledWith('Sector 2. 10 segundos peor que tu sombra');
+      // 100 s frente a los 100 de la sombra: empate, que cuenta como ganar
+      expect(decir).toHaveBeenLastCalledWith('Meta. Has ganado a tu sombra por 0 segundos');
+    });
+
+    it('si se para antes de la meta con Terminar no dice ningún resultado', () => {
+      const decir = vi.spyOn(TestBed.inject(Voz), 'decir');
+      carrera.iniciar(ruta, conSectores);
+      correr(10, 20);
+      carrera.terminar();
+      expect(decir).not.toHaveBeenCalled();
+    });
+
+    it('fraseSector() redondea a décimas y dice "segundo" en singular', () => {
+      const resultado = (diferencia: number) => ({
+        numero: 3,
+        tiempoCorredor: 50 + diferencia,
+        tiempoSombra: 50,
+        diferenciaSector: diferencia,
+        diferenciaAcumulada: diferencia,
+        color: (diferencia <= 0 ? 'verde' : 'rojo') as 'verde' | 'rojo',
+      });
+      expect(fraseSector(resultado(-3.24), 'mejor')).toBe(
+        'Sector 3. 3,2 segundos mejor que tu sombra',
+      );
+      expect(fraseSector(resultado(1), 'peor')).toBe('Sector 3. 1 segundo peor que tu sombra');
+      expect(fraseSector(resultado(-8), 'morado')).toBe(
+        'Sector 3. Sector morado: el más rápido de la ruta',
+      );
     });
   });
 });
