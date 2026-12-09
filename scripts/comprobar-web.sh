@@ -28,6 +28,16 @@ comprobar "Hay manifiesto de la PWA" 200 "$(codigo "https://$WEB/manifest.webman
 comprobar "Hay service worker" 200 "$(codigo "https://$WEB/ngsw-worker.js")"
 comprobar "El manifiesto se llama Ruta Fantasma" 1 "$(contiene "https://$WEB/manifest.webmanifest" '"name": "Ruta Fantasma"')"
 comprobar "Hay icono de 192 px" 200 "$(codigo "https://$WEB/icons/icon-192x192.png")"
+
+# Cabeceras de seguridad de vercel.json (PS-104)
+CABECERAS="$(curl -s -o /dev/null -D - -m 60 "https://$WEB/web" | tr -d '' | tr 'A-Z' 'a-z')"
+cabecera() { printf '%s
+' "$CABECERAS" | grep -c "^$1"; }
+comprobar "Política de seguridad de contenido (CSP)" 1 "$(cabecera "content-security-policy: default-src 'self'")"
+comprobar "Solo por HTTPS (HSTS)" 1 "$(cabecera 'strict-transport-security: max-age=')"
+comprobar "No se puede meter en un iframe" 1 "$(cabecera 'x-frame-options: deny')"
+comprobar "El navegador no adivina tipos (nosniff)" 1 "$(cabecera 'x-content-type-options: nosniff')"
+comprobar "Permisos limitados (solo GPS y pantalla encendida)" 1 "$(cabecera 'permissions-policy: geolocation=(self)')"
 # La dirección de la API está en el JavaScript de la web: en el archivo principal o, desde que hay
 # pantallas con carga diferida (PS-88), en uno de los trozos ("chunks") que importa. Se descargan
 # el principal y todos los trozos que nombra, y se busca en todo junto.
