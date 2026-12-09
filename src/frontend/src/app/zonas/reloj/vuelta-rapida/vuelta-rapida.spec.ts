@@ -41,6 +41,8 @@ describe('VueltaRapidaPantalla', () => {
     );
     const fin = inicio + segundos * 1000;
     modo.registrar({ latitud: 40, longitud: -3.7, precision: 5 }, fin);
+    // La lectura siguiente, ya alejándose, confirma que se ha cruzado la línea (PS-78)
+    modo.registrar({ latitud: 40 - 30 / 111_195, longitud: -3.7, precision: 5 }, fin + 1000);
     return fin;
   }
 
@@ -90,6 +92,7 @@ describe('VueltaRapidaPantalla', () => {
     expect(texto('.tiempo')).toMatch(/^0:00,\d$/);
     expect(texto('.mejor-vuelta')).toBe('—');
     expect(boton('terminar')).toBeTruthy();
+    expect(boton('vuelta').textContent?.trim()).toBe('Vuelta');
     expect(el.querySelector('.salir')).toBeNull();
     // PS-89: el título sigue ahí para los lectores de pantalla
     expect(el.querySelector('h1')?.textContent).toBe('Vuelta rápida');
@@ -205,5 +208,16 @@ describe('VueltaRapidaPantalla', () => {
     fixture.destroy();
     expect(modo.estado()).toBe('terminado');
     expect(geo.clearWatch).toHaveBeenCalledWith(9);
+  });
+  it('el botón Vuelta cierra la vuelta a mano', async () => {
+    exito(lectura(0, T0));
+    await actualizar();
+    boton('boton').click();
+    await actualizar();
+    modo.registrar({ latitud: 40 + 150 / 111_195, longitud: -3.7, precision: 5 });
+    boton('vuelta').click();
+    await actualizar();
+    expect(modo.vueltas().length).toBe(1);
+    expect(texto('.etiqueta')).toBe('Vuelta 2');
   });
 });

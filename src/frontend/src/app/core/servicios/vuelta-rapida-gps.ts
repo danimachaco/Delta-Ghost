@@ -2,25 +2,17 @@ import { DestroyRef, Service, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ResultadoAviso } from '../modelos/aviso';
 import { PosicionGps } from '../modelos/punto-gps';
+import { Vuelta } from '../modelos/vuelta';
 import { AvisoSector } from './aviso-sector';
-import { Calculo } from './calculo';
 import { Gps } from './gps';
 import { PantallaEncendida } from './pantalla-encendida';
-
-/**
- * Metros que hay que alejarse de la salida para que la vuelta "cuente". Evita que el GPS,
- * que oscila unos metros estando parado en la línea, cierre vueltas falsas.
- */
-export const DISTANCIA_SALIR_M = 50;
-/** Metros alrededor de la salida en los que se da la vuelta por cerrada al volver */
-export const RADIO_META_M = 15;
-/** Una vuelta de menos de estos segundos es un error del GPS, no una vuelta de verdad */
-export const VUELTA_MINIMA_S = 20;
+import { Voz, cuantosSegundos, segundosParaDecir } from './voz';
+import { ModoVueltaRapida } from './vuelta-rapida';
 
 /** Fases del modo vuelta rápida */
 export type EstadoVueltaRapidaGps = 'parado' | 'en-curso' | 'terminado';
 
-/** Una vuelta terminada */
+/** Una vuelta terminada, tal y como la enseña la pantalla del reloj */
 export interface VueltaGps {
   numero: number;
   /** Tiempo de la vuelta en segundos (con décimas) */
@@ -37,37 +29,38 @@ export interface VueltaGps {
 /**
  * Modo vuelta rápida para correr en pista (PS-79, historia PS-77): **cada vuelta es un sector**.
  *
- * Al empezar, la posición actual es la línea de salida y meta. Con cada lectura del GPS
- * (las filtradas de la PS-32) se mira la distancia a esa línea: cuando te has alejado al menos
- * DISTANCIA_SALIR_M y vuelves a estar a menos de RADIO_META_M, se cierra una vuelta. Su tiempo
- * se compara con las anteriores y se lanza el destello del reloj (PS-49/68): morado si es tu
- * mejor vuelta, verde si mejoras la anterior y rojo si no. La pantalla se mantiene encendida (PS-46).
- *
- * Usa su propio reloj (Date.now) y no el Cronometro de la carrera, para no mezclarse con una
- * carrera contra la sombra.
- *
- * No confundir con `VueltaRapida` (`vuelta-rapida.ts`, PS-78): esa es la lógica de Adam, que mide
- * las vueltas por distancia recorrida y calcula el cruce exacto de la línea. Las dos se hicieron a
- * la vez y al fusionarlas en `main` quedaron pegadas en un solo archivo; por eso esta vive aparte.
+ * Desde la PS-79 (unificación) la detección de las vueltas es la de la PS-78 (`ModoVueltaRapida`,
+ * de Adam): una vuelta se cierra al volver a menos de 20 m de la salida después de recorrer al menos
+ * 100 m, y el momento exacto del cruce de la línea se calcula entre la lectura más cercana y la
+ * siguiente. Este servicio pone alrededor lo que necesita el reloj:
+ *  - escucha el GPS (lecturas filtradas, PS-32) y lleva su propio reloj (Date.now), para no
+ *    mezclarse con una carrera contra la sombra;
+ *  - lanza el destello (PS-49/68) y dice la vuelta por voz (PS-90);
+ *  - mantiene la pantalla encendida mientras se corre (PS-46);
+ *  - permite cerrar la vuelta a mano con el botón "Vuelta" (pista cubierta o GPS sin señal).
  */
 @Service()
 export class VueltaRapidaGps {
   private readonly gps = inject(Gps);
-  private readonly calculo = inject(Calculo);
   private readonly avisos = inject(AvisoSector);
   private readonly pantalla = inject(PantallaEncendida);
+  private readonly voz = inject(Voz);
 
   readonly estado = signal<EstadoVueltaRapidaGps>('parado');
   /** Vueltas terminadas, de la primera a la última */
   readonly vueltas = signal<VueltaGps[]>([]);
 
+  /** Detección de las vueltas (PS-78) */
+  private modo: ModoVueltaRapida | null = null;
+  /** Hora (ms) a la que se pulsó Empezar: los segundos de sesión se cuentan desde aquí */
+  private inicio = 0;
+  /** Última posición conocida, para cerrar la vuelta a mano */
+  private ultimaPosicion: PosicionGps | null = null;
+
   /** Hora actual (ms); se refresca varias veces por segundo mientras se corre */
   private readonly ahora = signal(Date.now());
   /** Hora (ms) a la que empezó la vuelta actual */
   private readonly inicioVuelta = signal(0);
-  private salida: PosicionGps | null = null;
-  /** true cuando ya te has alejado lo bastante de la salida en esta vuelta */
-  private alejado = false;
   private refresco: ReturnType<typeof setInterval> | null = null;
 
   /** Número de la vuelta que estás corriendo (1, 2, 3…) */
@@ -109,8 +102,9 @@ export class VueltaRapidaGps {
     if (!salida || this.estado() === 'en-curso') {
       return false;
     }
-    this.salida = salida;
-    this.alejado = false;
+    this.modo = new ModoVueltaRapida({ latitud: salida.latitud, longitud: salida.longitud });
+    this.inicio = hora;
+    this.ultimaPosicion = salida;
     this.inicioVuelta.set(hora);
     this.ahora.set(hora);
     this.vueltas.set([]);
@@ -121,20 +115,44 @@ export class VueltaRapidaGps {
     return true;
   }
 
-  /** Mira si con esta lectura del GPS has cerrado una vuelta */
+  /** Pasa una lectura del GPS a la detección de vueltas (PS-78) */
   registrar(posicion: PosicionGps, hora = Date.now()): void {
-    if (this.estado() !== 'en-curso' || !this.salida) {
+    if (this.estado() !== 'en-curso' || !this.modo) {
       return;
     }
-    const metros = this.calculo.distancia(this.salida, posicion);
-    if (metros >= DISTANCIA_SALIR_M) {
-      this.alejado = true;
-      return;
+    this.ultimaPosicion = posicion;
+    const vuelta = this.modo.registrar({
+      latitud: posicion.latitud,
+      longitud: posicion.longitud,
+      tiempoSegundos: this.segundosSesion(hora),
+    });
+    if (vuelta) {
+      this.anotar(vuelta);
     }
-    const segundos = (hora - this.inicioVuelta()) / 1000;
-    if (this.alejado && metros <= RADIO_META_M && segundos >= VUELTA_MINIMA_S) {
-      this.cerrarVuelta(segundos, hora);
+  }
+
+  /**
+   * Cierra la vuelta a mano ahora mismo (botón "Vuelta"), como el botón "lap" de los relojes
+   * deportivos. Sirve en una pista cubierta o si el GPS no da señal. Devuelve false si no había
+   * nada que cerrar.
+   */
+  marcarVuelta(hora = Date.now()): boolean {
+    if (this.estado() !== 'en-curso' || !this.modo || !this.ultimaPosicion) {
+      return false;
     }
+    // La vuelta se cierra en este momento, en el último sitio en el que te vio el GPS
+    const posicion = this.ultimaPosicion;
+    const sola = this.modo.registrar({
+      latitud: posicion.latitud,
+      longitud: posicion.longitud,
+      tiempoSegundos: this.segundosSesion(hora),
+    });
+    const vuelta = sola ?? this.modo.marcarVuelta();
+    if (!vuelta) {
+      return false;
+    }
+    this.anotar(vuelta);
+    return true;
   }
 
   /** Para el modo; las vueltas terminadas se quedan para verlas */
@@ -156,36 +174,32 @@ export class VueltaRapidaGps {
       void this.pantalla.desactivar();
     }
     this.vueltas.set([]);
-    this.salida = null;
+    this.modo = null;
+    this.ultimaPosicion = null;
     this.estado.set('parado');
   }
 
-  private cerrarVuelta(segundos: number, hora: number): void {
-    const anteriores = this.vueltas();
-    const anterior = anteriores.at(-1) ?? null;
-    const mejor = this.mejorVuelta();
-    let resultado: ResultadoAviso | null = null;
-    if (anterior && mejor) {
-      // Como en la F1: morado = tu vuelta más rápida, verde = mejoras la anterior, rojo = no
-      resultado =
-        segundos < mejor.segundos ? 'morado' : segundos <= anterior.segundos ? 'mejor' : 'peor';
-    }
-    this.vueltas.set([
-      ...anteriores,
+  /** Apunta una vuelta recién cerrada, lanza su destello y la dice por voz */
+  private anotar(vuelta: Vuelta): void {
+    this.vueltas.update((vueltas) => [
+      ...vueltas,
       {
-        numero: anteriores.length + 1,
-        segundos,
-        resultado,
-        diferencia: anterior ? segundos - anterior.segundos : null,
+        numero: vuelta.numero,
+        segundos: vuelta.tiempoSegundos,
+        resultado: vuelta.resultado,
+        diferencia: vuelta.diferenciaConAnteriorSegundos,
       },
     ]);
-    if (resultado) {
-      this.avisos.avisar(resultado);
+    // La vuelta siguiente empieza justo en el momento del cruce de la línea
+    this.inicioVuelta.set(this.inicio + vuelta.finSegundos * 1000);
+    if (vuelta.resultado) {
+      this.avisos.avisar(vuelta.resultado);
     }
-    // La vuelta siguiente empieza en el mismo momento en que se cierra esta
-    this.inicioVuelta.set(hora);
-    this.ahora.set(hora);
-    this.alejado = false;
+    this.voz.decir(fraseVuelta(vuelta));
+  }
+
+  private segundosSesion(hora: number): number {
+    return Math.max(0, (hora - this.inicio) / 1000);
   }
 
   private pararRefresco(): void {
@@ -194,4 +208,32 @@ export class VueltaRapidaGps {
       this.refresco = null;
     }
   }
+}
+
+/** Tiempo de una vuelta como se dice: "58,3 segundos" o "1 minuto y 32,4 segundos" */
+export function tiempoParaDecir(segundos: number): string {
+  const minutos = Math.floor(segundos / 60);
+  const resto = segundos - minutos * 60;
+  if (minutos === 0) {
+    return cuantosSegundos(resto);
+  }
+  const textoMinutos = `${minutos} ${minutos === 1 ? 'minuto' : 'minutos'}`;
+  return segundosParaDecir(resto) === '0'
+    ? textoMinutos
+    : `${textoMinutos} y ${cuantosSegundos(resto)}`;
+}
+
+/** Lo que dice la voz al cerrar una vuelta: "Vuelta 3: 1 minuto y 32,4 segundos. Tu vuelta más rápida" */
+export function fraseVuelta(vuelta: Vuelta): string {
+  const tiempo = `Vuelta ${vuelta.numero}: ${tiempoParaDecir(vuelta.tiempoSegundos)}.`;
+  const diferencia = vuelta.diferenciaConAnteriorSegundos;
+  if (vuelta.resultado === 'morado') {
+    return `${tiempo} Tu vuelta más rápida`;
+  }
+  if (diferencia === null) {
+    return tiempo;
+  }
+  return vuelta.resultado === 'mejor'
+    ? `${tiempo} ${cuantosSegundos(diferencia)} mejor que la anterior`
+    : `${tiempo} ${cuantosSegundos(diferencia)} peor que la anterior`;
 }

@@ -94,8 +94,12 @@
 
 @switch (modo.estado()) {
   @case ('en-curso') {
-    <!-- Mientras se corre no hay enlace de salir, para no perder las vueltas sin querer -->
-    <button type="button" class="terminar" (click)="terminar()">Terminar</button>
+    <!-- Mientras se corre no hay enlace de salir, para no perder las vueltas sin querer.
+         "Vuelta" cierra la vuelta a mano (PS-78/79): para pista cubierta o si el GPS falla -->
+    <div class="acciones">
+      <button type="button" class="vuelta" (click)="marcarVuelta()">Vuelta</button>
+      <button type="button" class="terminar" (click)="terminar()">Terminar</button>
+    </div>
   }
   @case ('terminado') {
     <button type="button" class="otra" (click)="otraVez()">Otra vez</button>

@@ -5,7 +5,9 @@ import { PosicionGps } from '../modelos/punto-gps';
 import { AvisoSector } from './aviso-sector';
 import { Gps } from './gps';
 import { PantallaEncendida } from './pantalla-encendida';
-import { DISTANCIA_SALIR_M, VueltaRapidaGps } from './vuelta-rapida-gps';
+import { Voz } from './voz';
+import { DISTANCIA_MINIMA_VUELTA_M } from './vuelta-rapida';
+import { VueltaRapidaGps, fraseVuelta, tiempoParaDecir } from './vuelta-rapida-gps';
 
 /** Lectura del GPS a `metros` al norte de la salida (1° de latitud ≈ 111 195 m) */
 const posicion = (metros: number): PosicionGps => ({
@@ -26,14 +28,15 @@ describe('VueltaRapidaGps', () => {
   const T0 = 1_000_000;
 
   /**
-   * Da una vuelta a la pista que dura `segundos` y empieza en `inicio` (ms):
-   * a mitad de vuelta el GPS te ve a 150 m de la salida y al final de nuevo en la salida.
-   * Devuelve la hora (ms) a la que termina.
+   * Da una vuelta a la pista que dura `segundos` y empieza en `inicio` (ms): a mitad de vuelta el
+   * GPS te ve a 150 m de la salida, al final justo en la línea y un segundo después ya alejándote
+   * (es la lectura que confirma que has cruzado, PS-78). Devuelve la hora (ms) del cruce.
    */
   function vuelta(inicio: number, segundos: number): number {
     modo.registrar(posicion(150), inicio + (segundos / 2) * 1000);
     const fin = inicio + segundos * 1000;
-    modo.registrar(posicion(3), fin);
+    modo.registrar(posicion(0), fin);
+    modo.registrar(posicion(-30), fin + 1000);
     return fin;
   }
 
@@ -106,18 +109,45 @@ describe('VueltaRapidaGps', () => {
     expect(avisos.avisar).not.toHaveBeenCalled();
   });
 
-  it('no cierra vuelta si no te has alejado lo bastante de la salida (el GPS baila)', () => {
+  it('no cierra vuelta sin haber recorrido al menos 100 m (el GPS baila cerca de la salida)', () => {
     modo.empezar(T0);
-    modo.registrar(posicion(DISTANCIA_SALIR_M - 10), T0 + 30_000);
+    modo.registrar(posicion(DISTANCIA_MINIMA_VUELTA_M / 2 - 10), T0 + 30_000);
     modo.registrar(posicion(2), T0 + 60_000);
     expect(modo.vueltas()).toEqual([]);
   });
 
-  it('una "vuelta" de menos de 20 s es un error del GPS y no cuenta', () => {
+  it('el botón Vuelta cierra la vuelta a mano aunque el GPS no te vea en la salida', () => {
     modo.empezar(T0);
-    modo.registrar(posicion(150), T0 + 5_000);
-    modo.registrar(posicion(2), T0 + 10_000);
-    expect(modo.vueltas()).toEqual([]);
+    modo.registrar(posicion(150), T0 + 30_000);
+    expect(modo.marcarVuelta(T0 + 80_000)).toBe(true);
+    expect(modo.vueltas()[0].segundos).toBe(80);
+    expect(modo.numeroVuelta()).toBe(2);
+  });
+
+  it('el botón Vuelta no hace nada si no se ha empezado', () => {
+    expect(modo.marcarVuelta(T0)).toBe(false);
+  });
+
+  it('dice cada vuelta por voz (PS-90)', () => {
+    const decir = vi.spyOn(TestBed.inject(Voz), 'decir');
+    modo.empezar(T0);
+    let t = vuelta(T0, 95);
+    expect(decir).toHaveBeenLastCalledWith('Vuelta 1: 1 minuto y 35 segundos.');
+    t = vuelta(t, 98);
+    expect(decir).toHaveBeenLastCalledWith(
+      'Vuelta 2: 1 minuto y 38 segundos. 3 segundos peor que la anterior',
+    );
+    vuelta(t, 93);
+    expect(decir).toHaveBeenLastCalledWith(
+      'Vuelta 3: 1 minuto y 33 segundos. Tu vuelta más rápida',
+    );
+  });
+
+  it('dice los tiempos de vuelta como se dicen en español', () => {
+    expect(tiempoParaDecir(58.34)).toBe('58,3 segundos');
+    expect(tiempoParaDecir(60)).toBe('1 minuto');
+    expect(tiempoParaDecir(125.5)).toBe('2 minutos y 5,5 segundos');
+    expect(typeof fraseVuelta).toBe('function');
   });
 
   it('compara cada vuelta: morado si es la mejor, verde si mejora la anterior y rojo si no', () => {
@@ -138,7 +168,8 @@ describe('VueltaRapidaGps', () => {
     modo.empezar(T0);
     const fin = vuelta(T0, 90);
     modo.registrar(posicion(150), fin + 40_000);
-    modo.registrar(posicion(1), fin + 91_500);
+    modo.registrar(posicion(0), fin + 91_500);
+    modo.registrar(posicion(-30), fin + 92_500);
     expect(modo.vueltas()[1].segundos).toBe(91.5);
   });
 
@@ -149,7 +180,9 @@ describe('VueltaRapidaGps', () => {
     vi.setSystemTime(T0 + 45_000);
     lecturas.next(posicion(150));
     vi.setSystemTime(T0 + 90_000);
-    lecturas.next(posicion(4));
+    lecturas.next(posicion(0));
+    vi.setSystemTime(T0 + 91_000);
+    lecturas.next(posicion(-30));
     expect(modo.vueltas().length).toBe(1);
     expect(modo.vueltas()[0].segundos).toBe(90);
     vi.useRealTimers();
