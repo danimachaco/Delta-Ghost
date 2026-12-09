@@ -54,6 +54,12 @@
               {{ nuevaSombra() ? '¡Guardada! Es tu nueva sombra' : 'Carrera guardada' }}
             </p>
           }
+          @case ('pendiente') {
+            <!-- PS-88: sin conexión la carrera se guarda en el móvil y se envía sola después -->
+            <p class="estado-guardado" role="status">
+              Sin conexión: guardada en el móvil. Se enviará sola al volver la cobertura.
+            </p>
+          }
           @default {
             <button
               type="button"

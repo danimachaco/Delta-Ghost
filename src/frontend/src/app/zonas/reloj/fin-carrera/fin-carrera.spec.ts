@@ -9,6 +9,7 @@ import { erroresInterceptor } from '../../../core/interceptores/errores-intercep
 import { PosicionGps } from '../../../core/modelos/punto-gps';
 import { PuntoGps, Ruta } from '../../../core/modelos/ruta';
 import { Sombra } from '../../../core/modelos/sombra';
+import { CarrerasPendientes } from '../../../core/servicios/carreras-pendientes';
 import { Carrera } from '../../../core/servicios/carrera';
 import { Cronometro } from '../../../core/servicios/cronometro';
 import { Gps } from '../../../core/servicios/gps';
@@ -208,6 +209,25 @@ describe('FinCarrera', () => {
 
     expect(texto('.error')).toBe('La ruta no existe');
     expect(texto('.boton')).toBe('Guardar');
+  });
+
+  it('PS-88: sin conexión guarda la carrera en el móvil para enviarla después', async () => {
+    carreraCompleta();
+    await pintar();
+    el.querySelector<HTMLButtonElement>('.boton')!.click();
+    servidor
+      .expectOne(`${environment.apiUrl}/rutas/7/carreras`)
+      .error(new ProgressEvent('error'), { status: 0 });
+    await fixture.whenStable();
+
+    expect(texto('.estado-guardado')).toBe(
+      'Sin conexión: guardada en el móvil. Se enviará sola al volver la cobertura.',
+    );
+    expect(el.querySelector('.error')).toBeNull();
+    const pendientes = TestBed.inject(CarrerasPendientes).pendientes();
+    expect(pendientes.length).toBe(1);
+    expect(pendientes[0].rutaId).toBe('7');
+    localStorage.removeItem('ruta-fantasma.carreras-pendientes');
   });
 
   it('una carrera parada antes de la meta se enseña pero no se puede guardar', async () => {
