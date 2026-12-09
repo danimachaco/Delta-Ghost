@@ -52,7 +52,7 @@ public class AmigoController {
     @ResponseStatus(HttpStatus.CREATED)
     public AmistadResponse enviar(@RequestAttribute(TokenInterceptor.USUARIO_ID) Long usuarioId,
             @Valid @RequestBody SolicitudAmistadRequest peticion) {
-        return servicio.enviar(usuarioId, peticion.email());
+        return servicio.enviar(usuarioId, peticion.identificador());
     }
 
     /** Acepta una solicitud recibida */

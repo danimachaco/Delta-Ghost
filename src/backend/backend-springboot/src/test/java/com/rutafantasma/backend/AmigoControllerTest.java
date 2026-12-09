@@ -175,4 +175,50 @@ class AmigoControllerTest {
         mvc.perform(post("/api/amigos/solicitudes").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"luis@correo.com\"}")).andExpect(status().isUnauthorized());
     }
+
+    // ---- PS-95: añadir amigos por nombre de usuario o #ID ----
+
+    private ResultActions enviarA(String token, String usuario) throws Exception {
+        return mvc.perform(post("/api/amigos/solicitudes").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"usuario\":\"" + usuario + "\"}"));
+    }
+
+    private String usernameDe(String email) {
+        return usuarios.findByEmailIgnoreCase(email).orElseThrow().getUsername();
+    }
+
+    @Test
+    void sePuedeEnviarUnaSolicitudPorNombreDeUsuarioConOSinArroba() throws Exception {
+        String luis = usernameDe("luis@correo.com");
+        enviarA(tokenAna, "@" + luis.toUpperCase())
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.usuario.nombre").value("Luis"))
+                .andExpect(jsonPath("$.usuario.username").value(luis));
+    }
+
+    @Test
+    void sePuedeEnviarUnaSolicitudPorElIdDeLaApp() throws Exception {
+        Long idLuis = usuarios.findByEmailIgnoreCase("luis@correo.com").orElseThrow().getId();
+        enviarA(tokenAna, "#" + idLuis).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.usuario.nombre").value("Luis"));
+    }
+
+    @Test
+    void elCampoUsuarioTambienAceptaUnEmail() throws Exception {
+        enviarA(tokenAna, "luis@correo.com").andExpect(status().isCreated());
+    }
+
+    @Test
+    void unUsuarioOIdQueNoExisteDevuelve404ConUnMensajeClaro() throws Exception {
+        enviarA(tokenAna, "nadie_0000").andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("No hay ningún corredor con ese nombre de usuario"));
+        enviarA(tokenAna, "#999999").andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("No hay ningún corredor con el ID #999999"));
+    }
+
+    @Test
+    void sinNadaEscritoDevuelve400() throws Exception {
+        enviarA(tokenAna, "  ").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Escribe el nombre de usuario, el #ID o el email de tu amigo"));
+    }
 }

@@ -10,7 +10,12 @@ import { AmigosPantalla } from './amigos';
 function amistad(id: string, nombre: string, estado: Amistad['estado'] = 'ACEPTADA'): Amistad {
   return {
     id,
-    usuario: { id: `u${id}`, nombre, email: `${nombre.toLowerCase()}@correo.com` },
+    usuario: {
+      id: `u${id}`,
+      nombre,
+      email: `${nombre.toLowerCase()}@correo.com`,
+      username: `${nombre.toLowerCase()}_1234`,
+    },
     estado,
     fecha: '2026-11-05T10:00:00',
   };
@@ -54,9 +59,9 @@ describe('AmigosPantalla', () => {
     await refrescar();
   }
 
-  async function escribirEmailYEnviar(email: string) {
-    const input = el.querySelector<HTMLInputElement>('#email-amigo')!;
-    input.value = email;
+  async function escribirEmailYEnviar(texto: string) {
+    const input = el.querySelector<HTMLInputElement>('#usuario-amigo')!;
+    input.value = texto;
     input.dispatchEvent(new Event('input'));
     el.querySelector<HTMLButtonElement>('form button')!.click();
     await refrescar();
@@ -99,18 +104,19 @@ describe('AmigosPantalla', () => {
     expect(el.querySelector('[role="status"]')?.textContent).toContain('Ahora eres amigo de Eva');
   });
 
-  it('envía una solicitud por email y la muestra como pendiente', async () => {
+  it('PS-95: envía una solicitud por nombre de usuario y la muestra como pendiente', async () => {
     await cargar([]);
-    await escribirEmailYEnviar('luis@correo.com');
+    await escribirEmailYEnviar('  @luis_1234 ');
 
     const peticion = servidor.expectOne({ method: 'POST', url: `${base}/solicitudes` });
-    expect(peticion.request.body).toEqual({ email: 'luis@correo.com' });
+    expect(peticion.request.body).toEqual({ usuario: '@luis_1234' });
     peticion.flush(amistad('9', 'Luis', 'PENDIENTE'));
     await refrescar();
 
     expect(el.querySelector('.enviada .nombre')?.textContent).toBe('Luis');
     expect(el.querySelector('[role="status"]')?.textContent).toContain('Solicitud enviada a Luis');
-    expect(el.querySelector<HTMLInputElement>('#email-amigo')!.value).toBe('');
+    expect(el.querySelector('.enviada .detalle')?.textContent).toBe('@luis_1234');
+    expect(el.querySelector<HTMLInputElement>('#usuario-amigo')!.value).toBe('');
   });
 
   it('si esa persona ya te había invitado, pasa directamente a amigos', async () => {
@@ -123,11 +129,23 @@ describe('AmigosPantalla', () => {
     expect(el.querySelector('.amigo .nombre')?.textContent).toBe('Ana');
   });
 
-  it('no envía nada si el email no es válido', async () => {
+  it('no envía nada si el campo está vacío', async () => {
     await cargar([]);
-    await escribirEmailYEnviar('no-es-un-email');
-    expect(el.querySelector('.error-campo')?.textContent).toContain('El email no es válido');
-    expect(el.querySelector('#email-amigo')?.getAttribute('aria-invalid')).toBe('true');
+    await escribirEmailYEnviar('');
+    expect(el.querySelector('.error-campo')?.textContent).toContain(
+      'Escribe el nombre de usuario, el #ID o el email de tu amigo',
+    );
+    expect(el.querySelector('#usuario-amigo')?.getAttribute('aria-invalid')).toBe('true');
+    servidor.expectNone(`${base}/solicitudes`);
+  });
+
+  it('PS-95: también se puede añadir por #ID', async () => {
+    await cargar([]);
+    await escribirEmailYEnviar('#42');
+    const peticion = servidor.expectOne({ method: 'POST', url: `${base}/solicitudes` });
+    expect(peticion.request.body).toEqual({ usuario: '#42' });
+    peticion.flush(amistad('9', 'Luis', 'PENDIENTE'));
+    await refrescar();
   });
 
   it('muestra el error del servidor al enviar (por ejemplo, ya sois amigos)', async () => {
@@ -150,5 +168,30 @@ describe('AmigosPantalla', () => {
     await refrescar();
     await cargar([amistad('1', 'Luis')]);
     expect(el.querySelectorAll('.amigo').length).toBe(1);
+  });
+  it('PS-95: enseña tu propio usuario e ID para que tus amigos te encuentren', async () => {
+    localStorage.setItem(
+      'ruta-fantasma.sesion',
+      JSON.stringify({
+        token: 't',
+        usuario: { id: '12', nombre: 'Asier', email: 'a@a.es', username: 'asier_4821' },
+      }),
+    );
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [AmigosPantalla],
+      providers: [
+        provideHttpClient(withInterceptors([erroresInterceptor])),
+        provideHttpClientTesting(),
+      ],
+    }).compileComponents();
+    servidor = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(AmigosPantalla);
+    el = fixture.nativeElement;
+    await fixture.whenStable();
+    await cargar([]);
+    expect(el.querySelector('.tu-usuario')?.textContent).toContain('@asier_4821');
+    expect(el.querySelector('.tu-usuario')?.textContent).toContain('#12');
+    localStorage.removeItem('ruta-fantasma.sesion');
   });
 });

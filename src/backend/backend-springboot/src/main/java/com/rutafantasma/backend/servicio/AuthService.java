@@ -25,13 +25,15 @@ public class AuthService {
     private final PasswordEncoder cifrador;
     private final TokenService tokens;
     private final LimiteIntentosLogin limite;
+    private final NombresUsuario nombres;
 
     public AuthService(UsuarioRepository usuarios, PasswordEncoder cifrador, TokenService tokens,
-            LimiteIntentosLogin limite) {
+            LimiteIntentosLogin limite, NombresUsuario nombres) {
         this.usuarios = usuarios;
         this.cifrador = cifrador;
         this.tokens = tokens;
         this.limite = limite;
+        this.nombres = nombres;
     }
 
     @Transactional
@@ -46,6 +48,8 @@ public class AuthService {
         }
         // Se guarda el hash, nunca la contraseña tal cual
         Usuario nuevo = new Usuario(peticion.nombre().trim(), email, cifrador.encode(peticion.password()));
+        // PS-93: nombre de usuario único para que los amigos te encuentren sin tu email
+        nuevo.setUsername(nombres.generar(nuevo.getNombre()));
         return respuesta(usuarios.save(nuevo));
     }
 

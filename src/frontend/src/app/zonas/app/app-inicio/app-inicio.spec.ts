@@ -26,15 +26,18 @@ describe('AppInicio', () => {
     expect(el.querySelector('a[href="/app/login"]')?.textContent).toContain('Entrar');
   });
 
-  it('con sesión saluda al usuario y permite salir', async () => {
+  it('con sesión permite salir con un botón que dice de quién es la sesión', async () => {
     localStorage.setItem(
       'ruta-fantasma.sesion',
       JSON.stringify({ token: 't', usuario: { id: '1', nombre: 'Asier', email: 'a@a.es' } }),
     );
     const el = await crear();
-    expect(el.textContent).toContain('Hola, Asier');
+    const salir = el.querySelector<HTMLButtonElement>(
+      'button[aria-label="Salir (sesión de Asier)"]',
+    )!;
+    expect(salir).toBeTruthy();
 
-    el.querySelector<HTMLButtonElement>('.sesion button')!.click();
+    salir.click();
     await fixture.whenStable();
     expect(el.querySelector('a[href="/app/login"]')).toBeTruthy();
   });
@@ -61,5 +64,28 @@ describe('AppInicio', () => {
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Amigos');
     await harness.navigateByUrl('/app', AppInicio);
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Mis rutas');
+  });
+  it('PS-92: el menú inferior tiene iconos con su nombre y Correr en el centro', async () => {
+    const el = await crear();
+    const enlaces = [...el.querySelectorAll<HTMLAnchorElement>('.menu-inferior a')];
+    expect(enlaces.map((a) => a.textContent?.trim())).toEqual([
+      'Rutas',
+      'Grabar',
+      'Correr',
+      'Amigos',
+      'Datos',
+    ]);
+    // Cada uno con su icono, y Correr con el botón redondo destacado
+    expect(enlaces.every((a) => a.querySelector('app-icono svg'))).toBe(true);
+    expect(enlaces[2].getAttribute('href')).toBe('/reloj/elegir');
+    expect(enlaces[2].querySelector('.boton-correr')).toBeTruthy();
+  });
+
+  it('PS-92: los accesos de la cabecera son iconos con nombre para los lectores de pantalla', async () => {
+    const el = await crear();
+    const nombres = [...el.querySelectorAll('.acciones a.accion')].map((a) =>
+      a.getAttribute('aria-label'),
+    );
+    expect(nombres).toEqual(['Reloj', 'GPS', 'Web de Ruta Fantasma']);
   });
 });

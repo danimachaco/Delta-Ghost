@@ -22,11 +22,12 @@ export class Amigos {
   }
 
   /**
-   * Envía una solicitud de amistad al corredor con ese email → POST /api/amigos/solicitudes.
+   * Envía una solicitud de amistad → POST /api/amigos/solicitudes. Desde la PS-95 se puede escribir
+   * el nombre de usuario ("luis_1234" o "@luis_1234"), el ID de la app ("#42") o el email.
    * Si esa persona ya te la había enviado, la respuesta llega ya como ACEPTADA.
    */
-  enviar(email: string): Observable<Amistad> {
-    return this.api.post<Amistad>('amigos/solicitudes', { email });
+  enviar(usuario: string): Observable<Amistad> {
+    return this.api.post<Amistad>('amigos/solicitudes', { usuario });
   }
 
   /** Acepta una solicitud recibida → POST /api/amigos/solicitudes/{id}/aceptar */

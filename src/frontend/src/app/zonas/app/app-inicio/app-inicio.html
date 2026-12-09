@@ -1,14 +1,31 @@
 <header class="barra">
   <h1>{{ titulo() }}</h1>
-  <!-- Sesión: saludo + salir si has entrado; enlace para entrar si no -->
-  @if (auth.usuario(); as usuario) {
-    <div class="sesion">
-      <span class="suave">Hola, {{ usuario.nombre }}</span>
-      <button type="button" class="enlace" (click)="auth.cerrarSesion()">Salir</button>
-    </div>
-  } @else {
-    <a class="enlace" routerLink="/app/login">Entrar</a>
-  }
+  <div class="acciones">
+    <!-- PS-92: accesos secundarios con icono (el texto va en aria-label y en el tooltip) -->
+    <a class="accion" routerLink="/reloj" aria-label="Reloj" title="Reloj">
+      <app-icono nombre="reloj" />
+    </a>
+    <a class="accion" routerLink="/app/gps" aria-label="GPS" title="GPS">
+      <app-icono nombre="gps" />
+    </a>
+    <a class="accion" routerLink="/web" aria-label="Web de Ruta Fantasma" title="Web">
+      <app-icono nombre="web" />
+    </a>
+    <!-- Sesión: salir si has entrado; enlace para entrar si no -->
+    @if (auth.usuario(); as usuario) {
+      <button
+        type="button"
+        class="accion"
+        (click)="auth.cerrarSesion()"
+        [attr.aria-label]="'Salir (sesión de ' + usuario.nombre + ')'"
+        title="Salir"
+      >
+        <app-icono nombre="salir" />
+      </button>
+    } @else {
+      <a class="enlace" routerLink="/app/login">Entrar</a>
+    }
+  </div>
 </header>
 
 <main class="contenido">
@@ -16,13 +33,32 @@
   <router-outlet />
 </main>
 
-<nav class="menu-inferior">
-  <a routerLink="/app">Rutas</a>
-  <a routerLink="/app/grabar">Grabar</a>
-  <a routerLink="/app/amigos">Amigos</a>
-  <a routerLink="/app/estadisticas">Datos</a>
-  <a routerLink="/reloj/elegir">Correr</a>
-  <a routerLink="/app/gps">GPS</a>
-  <a routerLink="/reloj">Reloj</a>
-  <a routerLink="/web">Web</a>
+<!-- PS-92: menú con iconos. Cada botón lleva además una etiqueta corta, así se entiende a la
+     primera y los lectores de pantalla leen su nombre. "Correr" va en el centro, destacado. -->
+<nav class="menu-inferior" aria-label="Menú principal">
+  <a
+    routerLink="/app"
+    routerLinkActive="activo"
+    [routerLinkActiveOptions]="{ exact: true }"
+    ariaCurrentWhenActive="page"
+  >
+    <app-icono nombre="rutas" />
+    <span>Rutas</span>
+  </a>
+  <a routerLink="/app/grabar" routerLinkActive="activo" ariaCurrentWhenActive="page">
+    <app-icono nombre="grabar" />
+    <span>Grabar</span>
+  </a>
+  <a class="correr" routerLink="/reloj/elegir">
+    <span class="boton-correr"><app-icono nombre="correr" /></span>
+    <span>Correr</span>
+  </a>
+  <a routerLink="/app/amigos" routerLinkActive="activo" ariaCurrentWhenActive="page">
+    <app-icono nombre="amigos" />
+    <span>Amigos</span>
+  </a>
+  <a routerLink="/app/estadisticas" routerLinkActive="activo" ariaCurrentWhenActive="page">
+    <app-icono nombre="datos" />
+    <span>Datos</span>
+  </a>
 </nav>

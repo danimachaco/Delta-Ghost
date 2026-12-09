@@ -34,13 +34,12 @@ public class AmistadService {
     }
 
     /**
-     * Envía una solicitud de amistad al corredor con ese email.
+     * Envía una solicitud de amistad al corredor con ese email, nombre de usuario o #ID (PS-95).
      * Si esa persona ya te había enviado una a ti, no se crea otra: se acepta la suya directamente.
      */
     @Transactional
-    public AmistadResponse enviar(Long usuarioId, String email) {
-        Usuario destinatario = usuarios.findByEmailIgnoreCase(email.trim().toLowerCase(Locale.ROOT))
-                .orElseThrow(UsuarioNoEncontradoException::new);
+    public AmistadResponse enviar(Long usuarioId, String identificador) {
+        Usuario destinatario = buscar(identificador);
         if (destinatario.getId().equals(usuarioId)) {
             throw new SolicitudAmistadIncorrectaException("No puedes enviarte una solicitud de amistad a ti mismo");
         }
@@ -61,6 +60,30 @@ public class AmistadService {
         // getReferenceById no consulta la base de datos: solo hace falta el id para la clave foránea
         Amistad nueva = new Amistad(usuarios.getReferenceById(usuarioId), destinatario);
         return AmistadResponse.de(amistades.save(nueva), usuarioId);
+    }
+
+    /**
+     * Busca al corredor por lo que se haya escrito (PS-95):
+     *  - un email ("luis@correo.com");
+     *  - un #ID o un número ("#42", "42");
+     *  - un nombre de usuario, con o sin @ ("luis_1234", "@luis_1234").
+     */
+    private Usuario buscar(String identificador) {
+        if (identificador == null || identificador.isBlank()) {
+            throw new SolicitudAmistadIncorrectaException("Escribe el nombre de usuario, el #ID o el email de tu amigo");
+        }
+        String texto = identificador.trim();
+        if (texto.indexOf('@') > 0) {
+            return usuarios.findByEmailIgnoreCase(texto.toLowerCase(Locale.ROOT))
+                    .orElseThrow(UsuarioNoEncontradoException::new);
+        }
+        if (texto.matches("#?\\d{1,18}")) {
+            long id = Long.parseLong(texto.replace("#", ""));
+            return usuarios.findById(id)
+                    .orElseThrow(() -> new UsuarioNoEncontradoException("No hay ningún corredor con el ID #" + id));
+        }
+        return usuarios.findByUsernameIgnoreCase(NombresUsuario.normalizar(texto))
+                .orElseThrow(() -> new UsuarioNoEncontradoException("No hay ningún corredor con ese nombre de usuario"));
     }
 
     /** Acepta una solicitud recibida. Solo puede aceptarla su destinatario y solo si sigue pendiente. */
