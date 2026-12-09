@@ -53,13 +53,16 @@
   position: sticky;
   bottom: 0;
   display: flex;
+  overflow-x: auto; /* con 8 enlaces, en móviles estrechos se desplaza en vez de apretarse */
   border-top: 1px solid var(--color-borde);
   background: var(--color-superficie);
 }
 
 .menu-inferior a {
-  flex: 1;
-  padding: 14px 0;
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 14px 12px;
+  white-space: nowrap;
   text-align: center;
   text-decoration: none;
   color: var(--color-texto-suave);

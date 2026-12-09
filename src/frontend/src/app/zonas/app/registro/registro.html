@@ -67,6 +67,13 @@
     }
   </div>
 
+  @if (despertando()) {
+    <!-- El servidor gratuito estaba dormido: la primera petición tarda hasta un minuto -->
+    <p class="aviso-sesion" role="status">
+      El servidor estaba dormido y está despertando. Puede tardar hasta un minuto…
+    </p>
+  }
+
   @if (errorServidor(); as error) {
     <p class="error-servidor" role="alert">{{ error }}</p>
   }

@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Carrera } from '../../../../core/modelos/carrera';
+import { CARRERA_EJEMPLO } from '../../../../core/servicios/carrera-ejemplo';
 import { CarreraService } from '../../../../core/servicios/carreras';
 import { Resumen } from './resumen';
 
@@ -18,6 +19,8 @@ describe('Resumen', () => {
       imports: [Resumen],
       providers: [provideRouter([])],
     }).compileComponents();
+    // Hay una carrera terminada (en la app real la guarda el reloj al pulsar "Ver resumen")
+    TestBed.inject(CarreraService).finalizar(CARRERA_EJEMPLO);
   });
 
   it('se crea', async () => {
@@ -55,5 +58,17 @@ describe('Resumen', () => {
     expect(el.querySelector('.mensaje-mejor')).toBeNull();
     expect(el.querySelector('.total')?.classList).toContain('peor');
     expect(el.querySelector('.total .diferencia')?.textContent).toBe('+10,0 s');
+  });
+
+  it('PS-88: sin carrera terminada no enseña datos inventados y invita a correr', async () => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [Resumen],
+      providers: [provideRouter([])],
+    }).compileComponents();
+    const el = await crear();
+    expect(el.querySelector('.total')).toBeNull();
+    expect(el.textContent).toContain('Todavía no has terminado ninguna carrera');
+    expect(el.querySelector('a[href="/reloj/elegir"]')).toBeTruthy();
   });
 });

@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnDestroy, inject, signal } from '@angular/core';
 import {
   AbstractControl,
   NonNullableFormBuilder,
@@ -26,7 +26,7 @@ function passwordsIguales(grupo: AbstractControl): ValidationErrors | null {
   styleUrls: ['../../../compartido/estilos/formulario.css'],
   templateUrl: './registro.html',
 })
-export class Registro {
+export class Registro implements OnDestroy {
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
 
@@ -45,6 +45,19 @@ export class Registro {
   protected readonly enviando = signal(false);
   protected readonly errorServidor = signal<string | null>(null);
 
+  /** true si el servidor tarda más de 5 s: el plan gratis de Render "duerme" tras 15 min sin uso (PS-88) */
+  protected readonly despertando = signal(false);
+  private temporizador?: ReturnType<typeof setTimeout>;
+
+  ngOnDestroy(): void {
+    this.pararAviso();
+  }
+
+  private pararAviso(): void {
+    clearTimeout(this.temporizador);
+    this.despertando.set(false);
+  }
+
   protected enviar(): void {
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
@@ -53,12 +66,17 @@ export class Registro {
 
     this.enviando.set(true);
     this.errorServidor.set(null);
+    this.temporizador = setTimeout(() => this.despertando.set(true), 5000);
 
     // "confirmar" solo sirve en el formulario: no se envía al servidor
     const { nombre, email, password } = this.formulario.getRawValue();
     this.auth.registrar({ nombre: nombre.trim(), email, password }).subscribe({
-      next: () => this.router.navigateByUrl('/app'),
+      next: () => {
+        this.pararAviso();
+        void this.router.navigateByUrl('/app');
+      },
       error: (error: ErrorApi) => {
+        this.pararAviso();
         this.errorServidor.set(error.mensaje);
         this.enviando.set(false);
       },

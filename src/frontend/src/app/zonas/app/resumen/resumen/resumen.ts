@@ -9,7 +9,7 @@ import {
 } from '../../../../compartido/utilidades/carrera';
 import { formatearDiferencia, formatearTiempo } from '../../../../compartido/utilidades/formato-tiempo';
 import { DISTANCIA_SECTOR_METROS } from '../../../../core/modelos/carrera';
-import { CARRERA_EJEMPLO } from '../../../../core/servicios/carrera-ejemplo';
+import { Carrera } from '../../../../core/modelos/carrera';
 import { MapaSectores } from '../../../../compartido/componentes/mapa-sectores/mapa-sectores/mapa-sectores';
 import { CIRCUITO_EJEMPLO } from '../../../../core/servicios/circuito-ejemplo';
 import { sectoresDesdeCarrera } from '../../../../core/servicios/sectores-mapa';
@@ -25,8 +25,13 @@ import { CarreraService } from '../../../../core/servicios/carreras';
 export class Resumen {
   private readonly carreras = inject(CarreraService);
 
-  /** Última carrera terminada. Si se entra directo a /app/resumen, usa la de ejemplo. */
-  protected readonly carrera = computed(() => this.carreras.ultimaCarrera() ?? CARRERA_EJEMPLO);
+  /** true si hay una carrera terminada que enseñar. Entrando directo a /app/resumen no la hay (PS-88). */
+  protected readonly hayCarrera = computed(() => this.carreras.ultimaCarrera() !== null);
+
+  /** Última carrera terminada (vacía si todavía no se ha corrido ninguna) */
+  protected readonly carrera = computed<Carrera>(
+    () => this.carreras.ultimaCarrera() ?? { rutaNombre: '', sectores: [] },
+  );
 
   protected readonly tiempo = computed(() => formatearTiempo(tiempoTotal(this.carrera())));
   protected readonly diferencia = computed(() => formatearDiferencia(diferenciaTotal(this.carrera())));

@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ErrorApi } from '../../../core/modelos/error-api';
@@ -11,7 +11,7 @@ import { Auth } from '../../../core/servicios/auth';
   styleUrls: ['../../../compartido/estilos/formulario.css'],
   templateUrl: './login.html',
 })
-export class Login {
+export class Login implements OnDestroy {
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
   private readonly ruta = inject(ActivatedRoute);
@@ -30,6 +30,19 @@ export class Login {
   /** Mensaje de error del servidor (credenciales incorrectas, sin conexión…) */
   protected readonly errorServidor = signal<string | null>(null);
 
+  /** true si el servidor tarda más de 5 s: el plan gratis de Render "duerme" tras 15 min sin uso (PS-88) */
+  protected readonly despertando = signal(false);
+  private temporizador?: ReturnType<typeof setTimeout>;
+
+  ngOnDestroy(): void {
+    this.pararAviso();
+  }
+
+  private pararAviso(): void {
+    clearTimeout(this.temporizador);
+    this.despertando.set(false);
+  }
+
   protected enviar(): void {
     if (this.formulario.invalid) {
       // Marca los campos para que se vean sus errores
@@ -39,14 +52,17 @@ export class Login {
 
     this.enviando.set(true);
     this.errorServidor.set(null);
+    this.temporizador = setTimeout(() => this.despertando.set(true), 5000);
 
     this.auth.login(this.formulario.getRawValue()).subscribe({
       next: () => {
+        this.pararAviso();
         // Vuelve a la página que se quería ver antes de entrar, o a la app
         const volver = this.ruta.snapshot.queryParamMap.get('volver');
         this.router.navigateByUrl(volver?.startsWith('/') ? volver : '/app');
       },
       error: (error: ErrorApi) => {
+        this.pararAviso();
         this.errorServidor.set(
           error.estado === 401 ? 'El email o la contraseña no son correctos.' : error.mensaje,
         );
