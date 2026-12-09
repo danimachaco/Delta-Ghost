@@ -1,0 +1,145 @@
+:host {
+  display: block;
+}
+
+.volver {
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+h2 {
+  margin: 10px 0 4px;
+  font-size: 1.2rem;
+}
+
+.suave {
+  color: var(--color-texto-suave);
+  font-size: 0.9rem;
+}
+
+.intro {
+  margin: 0 0 12px;
+}
+
+.mapa {
+  --alto-mapa: 340px;
+}
+
+/* Mientras dibujas, el cursor de cruz deja claro que tocar el mapa añade un punto */
+.mapa ::ng-deep .leaflet-container {
+  cursor: crosshair;
+}
+
+.barra-dibujo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.cifras {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.herramientas {
+  display: flex;
+  gap: 6px;
+}
+
+.herramienta {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: 999px;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.herramienta:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.circuito {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.circuito input {
+  width: 20px;
+  height: 20px;
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.formulario label {
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+.formulario input,
+.formulario select {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: var(--radio);
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font: inherit;
+}
+
+.pista {
+  margin: 4px 0 0;
+}
+
+.error {
+  margin: 4px 0 0;
+  color: #ff8a80;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.boton {
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-boton);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.boton.secundario {
+  border: 1px solid var(--color-primario);
+  background: transparent;
+  color: var(--color-primario);
+}
+
+.boton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

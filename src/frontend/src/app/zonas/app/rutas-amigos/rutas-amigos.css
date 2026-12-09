@@ -1,0 +1,158 @@
+:host {
+  display: block;
+}
+
+.volver {
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+h2 {
+  margin: 10px 0 4px;
+  font-size: 1.2rem;
+}
+
+.intro {
+  margin: 0 0 14px;
+  font-size: 0.9rem;
+}
+
+.mapa {
+  --alto-mapa: 230px;
+  margin-bottom: 14px;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 4px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-fondo);
+}
+
+.tarjeta.elegida {
+  border-color: var(--color-primario);
+}
+
+.ver {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 0;
+  background: none;
+  color: var(--color-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nombre {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detalle {
+  color: var(--color-texto-suave);
+  font-size: 0.8rem;
+}
+
+.botones {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.accion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+  color: var(--color-texto);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.accion.correr {
+  border-color: var(--color-boton);
+  background: var(--color-boton);
+  color: #fff;
+}
+
+.aviso {
+  padding: 20px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  text-align: center;
+}
+
+.acciones-vacio {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.boton.secundario {
+  border: 1px solid var(--color-primario);
+  background: transparent;
+  color: var(--color-primario);
+}
+
+.esqueleto {
+  height: 64px;
+  animation: latido 1.2s ease-in-out infinite;
+}
+
+@keyframes latido {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto {
+    animation: none;
+  }
+}
+
+.suave {
+  color: var(--color-texto-suave);
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-boton);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
