@@ -7,6 +7,7 @@ import {
 } from '../../compartido/utilidades/sombra';
 import { PosicionGps } from '../modelos/punto-gps';
 import { PuntoGps, Ruta } from '../modelos/ruta';
+import { ResultadoAviso } from '../modelos/aviso';
 import { ResultadoSector, Sombra } from '../modelos/sombra';
 import { AvisoSector } from './aviso-sector';
 import { Calculo } from './calculo';
@@ -14,6 +15,7 @@ import { Cronometro } from './cronometro';
 import { Gps } from './gps';
 import { PantallaEncendida } from './pantalla-encendida';
 import { ComparacionSectores, Sectores } from './sectores';
+import { Voz, cuantosSegundos } from './voz';
 
 /**
  * Segundos sin lecturas del GPS a partir de los cuales se da por hecho que estás parado (o sin
@@ -42,6 +44,9 @@ export type EstadoCarrera = 'sin-carrera' | 'en-curso' | 'terminada';
  * - Mantiene la pantalla encendida mientras se corre (PS-46).
  * - Al terminar cada sector lo compara con la sombra (PS-48) y lanza el destello verde o rojo
  *   del reloj (PS-49). Hasta la PS-90 esto solo pasaba en la demo, no en una carrera de verdad.
+ * - Si el sector es más rápido que el mejor de TODOS los corredores de la ruta (PS-67), el
+ *   destello es morado, como el sector morado de la F1 (PS-68).
+ * - Dice por voz cómo ha ido cada sector y el resultado al llegar a la meta (servicio Voz).
  *
  * Es un servicio de toda la app porque la carrera se empieza en la pantalla
  * "Elige ruta" y sigue viva en la pantalla del reloj, que solo lee sus datos.
@@ -54,6 +59,13 @@ export class Carrera {
   private readonly pantalla = inject(PantallaEncendida);
   private readonly sectores = inject(Sectores);
   private readonly avisos = inject(AvisoSector);
+  private readonly voz = inject(Voz);
+
+  /**
+   * Mejor tiempo de cada sector entre todos los corredores (número de sector → segundos), de
+   * GET /api/rutas/{id}/sectores/mejores (PS-67). Vacío si no se han podido descargar.
+   */
+  private mejoresSectores = new Map<number, number>();
 
   /** Comparación por sectores de la carrera en curso (null si no se empezó con iniciar()) */
   private comparacion: ComparacionSectores | null = null;
@@ -147,10 +159,15 @@ export class Carrera {
    * se queda encendido. Devuelve false si ya hay una carrera en curso o si la sombra
    * no tiene puntos suficientes para compararse con ella.
    */
-  iniciar(ruta: Ruta, sombra: Sombra): boolean {
+  iniciar(ruta: Ruta, sombra: Sombra, mejores: MejoresTiemposSector = []): boolean {
     if (this.estado() === 'en-curso' || sombra.puntos.length < 2) {
       return false;
     }
+    // Los mejores tiempos solo valen si los sectores son los mismos que los de la sombra
+    this.mejoresSectores =
+      sombra.sectores?.length && sombra.sectores.length === mejores.length
+        ? new Map(mejores.map((m) => [m.numero, m.tiempoSegundos]))
+        : new Map();
     this.ruta.set(ruta);
     this.sombra.set(sombra);
     // La salida es donde estás al pulsar Empezar (la pantalla espera a tener señal fiable)
@@ -201,11 +218,25 @@ export class Carrera {
     const metros = this.completada() ? this.distanciaRutaMetros() : this.distanciaMetros();
     const terminados = this.comparacion.actualizar(metros, this.tiempoActual());
     for (const resultado of terminados) {
-      this.avisos.avisar(resultado.color === 'verde' ? 'mejor' : 'peor');
+      const aviso = this.avisoDe(resultado);
+      this.avisos.avisar(aviso);
+      this.voz.decir(fraseSector(resultado, aviso));
     }
     if (terminados.length > 0) {
       this.sectoresTerminados.set([...this.comparacion.resultados]);
     }
+  }
+
+  /**
+   * Verde si has ido más rápido que la sombra, rojo si no, y morado si además has batido el
+   * mejor tiempo de ese sector de todos los corredores de la ruta (PS-67/68).
+   */
+  private avisoDe(resultado: ResultadoSector): ResultadoAviso {
+    const mejor = this.mejoresSectores.get(resultado.numero);
+    if (mejor !== undefined && resultado.tiempoCorredor < mejor) {
+      return 'morado';
+    }
+    return resultado.color === 'verde' ? 'mejor' : 'peor';
   }
 
   /** Para el cronómetro y apaga el GPS; los datos se quedan para el resumen */
@@ -217,6 +248,15 @@ export class Carrera {
     this.gps.detener();
     void this.pantalla.desactivar();
     this.estado.set('terminada');
+    // En la meta se dice el resultado final (si se para antes con Terminar, no)
+    const diferencia = this.diferencia();
+    if (this.completada() && diferencia !== null) {
+      this.voz.decir(
+        diferencia <= 0
+          ? `Meta. Has ganado a tu sombra por ${cuantosSegundos(diferencia)}`
+          : `Meta. Tu sombra ha llegado ${cuantosSegundos(diferencia)} antes`,
+      );
+    }
   }
 
   /** Olvida la carrera y lo deja todo como al principio */
@@ -231,6 +271,7 @@ export class Carrera {
     this.tiempoUltimaLectura.set(0);
     this.sectoresTerminados.set([]);
     this.comparacion = null;
+    this.mejoresSectores = new Map();
     this.estado.set('sin-carrera');
   }
 
@@ -249,4 +290,19 @@ export class Carrera {
 /** Convierte una lectura del GPS en un punto de la carrera (la precisión no se guarda) */
 function aPunto(posicion: PosicionGps, tiempoSegundos: number): PuntoGps {
   return { latitud: posicion.latitud, longitud: posicion.longitud, tiempoSegundos };
+}
+
+/** Mejor tiempo de cada sector de la ruta, como lo manda el backend (PS-67) */
+export type MejoresTiemposSector = readonly { numero: number; tiempoSegundos: number }[];
+
+/** Lo que dice la voz al terminar un sector: "Sector 2. 3,2 segundos mejor que tu sombra" */
+export function fraseSector(resultado: ResultadoSector, aviso: ResultadoAviso): string {
+  const sector = `Sector ${resultado.numero}.`;
+  if (aviso === 'morado') {
+    return `${sector} Sector morado: el más rápido de la ruta`;
+  }
+  const segundos = cuantosSegundos(resultado.diferenciaSector);
+  return aviso === 'mejor'
+    ? `${sector} ${segundos} mejor que tu sombra`
+    : `${sector} ${segundos} peor que tu sombra`;
 }

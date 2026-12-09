@@ -178,3 +178,57 @@
   color: var(--color-texto-suave);
   text-decoration: none;
 }
+
+/* PS-90: interruptor de los avisos por voz (44 px de alto para tocarlo bien con el dedo) */
+.voz {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--color-texto);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.voz input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-boton);
+}
+
+.boton.cancelar {
+  background: var(--reloj-boton-terminar);
+}
+
+/* PS-90: cuenta atrás de la salida, encima de toda la esfera */
+.esfera {
+  position: relative;
+}
+
+.cuenta {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(5 5 5 / 92%);
+}
+
+.cuenta .numero {
+  color: var(--color-texto);
+  font-size: 7rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

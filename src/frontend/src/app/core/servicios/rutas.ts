@@ -2,6 +2,7 @@ import { inject, Service } from '@angular/core';
 import { Observable } from 'rxjs';
 import { CarreraGuardada, NuevaRuta, PuntoGps, Ruta } from '../modelos/ruta';
 import { Sombra, TipoSombra } from '../modelos/sombra';
+import { MejoresSectores } from '../modelos/mejores-sectores';
 import { Api } from './api';
 
 /**
@@ -31,6 +32,14 @@ export class Rutas {
       `rutas/${encodeURIComponent(id)}/sombra`,
       tipo === 'MEJOR' ? undefined : { tipo },
     );
+  }
+
+  /**
+   * Mejor tiempo de cada sector entre todos los corredores de la ruta → GET
+   * /api/rutas/{id}/sectores/mejores (PS-67). El reloj lo usa para el destello morado (PS-90).
+   */
+  mejoresSectores(id: string): Observable<MejoresSectores> {
+    return this.api.get<MejoresSectores>(`rutas/${encodeURIComponent(id)}/sectores/mejores`);
   }
 
   /** Guarda una ruta nueva con sus puntos → POST /api/rutas (necesita sesión iniciada) */

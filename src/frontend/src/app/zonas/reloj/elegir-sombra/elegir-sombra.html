@@ -1,4 +1,11 @@
 <div class="esfera">
+  <!-- PS-90: cuenta atrás de la salida (3, 2, 1) encima de la esfera -->
+  @if (cuenta(); as numero) {
+    <div class="cuenta" role="status" aria-live="assertive">
+      <span class="solo-lector">Salida en</span>
+      <span class="numero">{{ numero }}</span>
+    </div>
+  }
   <h1 class="titulo">
     <svg class="fantasma" viewBox="0 0 16 16" aria-hidden="true">
       <path
@@ -50,9 +57,30 @@
         {{ aviso() }}
       </p>
 
-      <button type="button" class="boton empezar" (click)="empezar()" [disabled]="!puedeEmpezar()">
-        Empezar
-      </button>
+      @if (voz.disponible) {
+        <!-- PS-90: el reloj dice cómo ha ido cada sector; se puede apagar y se recuerda -->
+        <label class="voz">
+          <input
+            type="checkbox"
+            [checked]="voz.activa()"
+            (change)="voz.cambiar($any($event.target).checked)"
+          />
+          Avisos por voz
+        </label>
+      }
+
+      @if (cuenta() === null) {
+        <button
+          type="button"
+          class="boton empezar"
+          (click)="empezar()"
+          [disabled]="!puedeEmpezar()"
+        >
+          Empezar
+        </button>
+      } @else {
+        <button type="button" class="boton cancelar" (click)="cancelar()">Cancelar salida</button>
+      }
     }
   }
 </div>

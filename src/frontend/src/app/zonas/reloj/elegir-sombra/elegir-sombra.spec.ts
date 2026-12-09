@@ -9,7 +9,7 @@ import { Ruta } from '../../../core/modelos/ruta';
 import { Sombra, TipoSombra } from '../../../core/modelos/sombra';
 import { Carrera } from '../../../core/servicios/carrera';
 import { Cronometro } from '../../../core/servicios/cronometro';
-import { ElegirSombra } from './elegir-sombra';
+import { CUENTA_ATRAS_S, ElegirSombra } from './elegir-sombra';
 
 describe('ElegirSombra', () => {
   let harness: RouterTestingHarness;
@@ -76,12 +76,30 @@ describe('ElegirSombra', () => {
     await harness.fixture.whenStable();
   }
 
-  /** Abre la pantalla de la ruta 7 y responde a la petición de la ruta */
-  async function abrir(): Promise<void> {
+  /**
+   * Abre la pantalla de la ruta 7 y responde a la petición de la ruta y a la de los mejores
+   * sectores (por defecto, un servidor que no los tiene: 404)
+   */
+  async function abrir(mejores?: unknown): Promise<void> {
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/reloj/sombra?ruta=7', ElegirSombra);
     el = harness.routeNativeElement!;
     servidor.expectOne({ method: 'GET', url: base }).flush(ruta);
+    const peticionMejores = servidor.expectOne(`${base}/sectores/mejores`);
+    if (mejores) {
+      peticionMejores.flush(mejores);
+    } else {
+      peticionMejores.flush({ error: 'No encontrado' }, noEncontrado);
+    }
+    await actualizar();
+  }
+
+  /** Pulsa Empezar y deja pasar la cuenta atrás de la salida (PS-90) */
+  async function empezarCarrera(): Promise<void> {
+    vi.useFakeTimers();
+    empezar().click();
+    vi.advanceTimersByTime(CUENTA_ATRAS_S * 1000);
+    vi.useRealTimers();
     await actualizar();
   }
 
@@ -138,8 +156,7 @@ describe('ElegirSombra', () => {
     tarjetas()[1].click();
     await actualizar();
     expect(aviso()).toBe('Señal GPS lista');
-    empezar().click();
-    await actualizar();
+    await empezarCarrera();
 
     const carrera = TestBed.inject(Carrera);
     expect(carrera.estado()).toBe('en-curso');
@@ -227,6 +244,7 @@ describe('ElegirSombra', () => {
     el = harness.routeNativeElement!;
     const error = { error: 'La ruta no existe' };
     servidor.expectOne(base).flush(error, noEncontrado);
+    servidor.expectOne(`${base}/sectores/mejores`).flush(error, noEncontrado);
     servidor.expectOne(`${base}/sombra`).flush(error, noEncontrado);
     servidor.expectOne(`${base}/sombra?tipo=ULTIMA`).flush(error, noEncontrado);
     servidor.expectOne(`${base}/sombra?tipo=ORIGINAL`).flush(error, noEncontrado);
@@ -242,5 +260,81 @@ describe('ElegirSombra', () => {
     await harness.navigateByUrl('/reloj/elegir');
     expect(mock.clearWatch).toHaveBeenCalledWith(7);
     expect(pendiente.cancelled).toBe(true);
+  });
+  describe('PS-90: salida', () => {
+    /** Deja la pantalla lista para empezar: sombras descargadas y señal GPS */
+    async function preparar(mejores?: unknown): Promise<void> {
+      await abrir(mejores);
+      await responderSombras();
+      exito(lectura);
+      await actualizar();
+    }
+
+    it('Empezar hace una cuenta atrás de 3 s antes de salir', async () => {
+      await preparar();
+      vi.useFakeTimers();
+      empezar().click();
+      harness.detectChanges();
+      expect(el.querySelector('.cuenta .numero')?.textContent).toBe('3');
+      vi.advanceTimersByTime(1000);
+      harness.detectChanges();
+      expect(el.querySelector('.cuenta .numero')?.textContent).toBe('2');
+      // Mientras cuenta, todavía no se corre
+      expect(TestBed.inject(Carrera).estado()).toBe('sin-carrera');
+      vi.advanceTimersByTime(2000);
+      vi.useRealTimers();
+      await actualizar();
+      expect(TestBed.inject(Carrera).estado()).toBe('en-curso');
+      expect(el.querySelector('.cuenta')).toBeNull();
+    });
+
+    it('la salida se puede cancelar durante la cuenta atrás', async () => {
+      await preparar();
+      vi.useFakeTimers();
+      empezar().click();
+      harness.detectChanges();
+      el.querySelector<HTMLButtonElement>('.cancelar')!.click();
+      vi.advanceTimersByTime(5000);
+      vi.useRealTimers();
+      await actualizar();
+      expect(TestBed.inject(Carrera).estado()).toBe('sin-carrera');
+      expect(el.querySelector('.cuenta')).toBeNull();
+      expect(empezar().disabled).toBe(false);
+    });
+
+    it('pasa a la carrera los mejores sectores de todos los corredores (destello morado)', async () => {
+      await preparar({
+        rutaId: '7',
+        tiempoIdealSegundos: 1400,
+        sectores: [
+          {
+            numero: 1,
+            puntoInicio: 0,
+            puntoFin: 1,
+            tiempoSegundos: 700,
+            usuario: { id: '2', nombre: 'Leo' },
+            carreraId: '3',
+            fecha: '2026-11-01T10:00:00',
+            tuyo: false,
+          },
+          {
+            numero: 2,
+            puntoInicio: 1,
+            puntoFin: 2,
+            tiempoSegundos: 700,
+            usuario: { id: '2', nombre: 'Leo' },
+            carreraId: '3',
+            fecha: '2026-11-01T10:00:00',
+            tuyo: false,
+          },
+        ],
+      });
+      const iniciar = vi.spyOn(TestBed.inject(Carrera), 'iniciar');
+      await empezarCarrera();
+      expect(iniciar.mock.calls[0][2]).toEqual([
+        { numero: 1, tiempoSegundos: 700 },
+        { numero: 2, tiempoSegundos: 700 },
+      ]);
+    });
   });
 });
