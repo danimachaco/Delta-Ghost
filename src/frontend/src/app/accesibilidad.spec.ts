@@ -160,6 +160,8 @@ const PANTALLAS: [string, string][] = [
   ['Perfil', '/app/perfil'],
   ['Rutas de amigos', '/app/rutas-amigos'],
   ['Dibujar ruta', '/app/dibujar'],
+  ['Entrenamientos', '/app/entrenar'],
+  ['Entrenamiento en el reloj', '/reloj/entreno?id=primeros-3k'],
   ['Estadísticas', '/app/estadisticas'],
   ['Ranking', '/app/ranking/1'],
   ['GPS', '/app/gps'],

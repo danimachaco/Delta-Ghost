@@ -1,0 +1,138 @@
+<a class="volver" routerLink="/app">← Mis rutas</a>
+<h2><span aria-hidden="true">🎯</span> Entrenamientos</h2>
+<p class="suave intro">
+  Elige un plan y el reloj te guía tramo a tramo: te dice tu ritmo, si tienes que acelerar o frenar
+  y cuándo empieza el siguiente tramo.
+</p>
+
+<ul class="lista">
+  @for (t of tarjetas(); track t.id) {
+    <li class="tarjeta">
+      <div class="cabecera">
+        <span class="emoji" aria-hidden="true">{{ t.emoji }}</span>
+        <div class="titulo">
+          <h3>{{ t.nombre }}</h3>
+          <span class="nivel" [class]="'nivel nivel-' + t.nivel">{{ t.nivel }}</span>
+        </div>
+      </div>
+      <p class="descripcion">{{ t.descripcion }}</p>
+      <!-- Barra con un segmento por tramo: el ancho es la distancia y la intensidad, el ritmo -->
+      <div class="tramos" aria-hidden="true">
+        @for (s of t.segmentos; track $index) {
+          <span
+            class="segmento"
+            [style.width.%]="s.ancho"
+            [style.opacity]="s.intensidad"
+            [title]="s.titulo"
+          ></span>
+        }
+      </div>
+      <p class="datos">{{ t.datos }}</p>
+      <div class="acciones">
+        <a
+          class="boton"
+          routerLink="/reloj/entreno"
+          [queryParams]="{ id: t.id }"
+          [attr.aria-label]="'Empezar ' + t.nombre + ' en el reloj'"
+          ><span aria-hidden="true">⌚</span> Empezar</a
+        >
+        @if (t.propio) {
+          <button
+            type="button"
+            class="borrar"
+            (click)="borrar(t.id)"
+            [attr.aria-label]="'Borrar ' + t.nombre"
+          >
+            <span aria-hidden="true">🗑️</span>
+          </button>
+        }
+      </div>
+    </li>
+  }
+</ul>
+
+@if (!creando()) {
+  <button type="button" class="boton crear" (click)="abrirCreador()">
+    <span aria-hidden="true">➕</span> Crear mi entrenamiento
+  </button>
+} @else {
+  <form class="creador" (ngSubmit)="guardar()" aria-labelledby="titulo-creador">
+    <h3 id="titulo-creador">Nuevo entrenamiento</h3>
+    <label for="nombre-entreno">Nombre</label>
+    <input
+      id="nombre-entreno"
+      name="nombre"
+      maxlength="40"
+      placeholder="Ej.: Domingo progresivo"
+      [(ngModel)]="nombre"
+      autocomplete="off"
+    />
+
+    <fieldset>
+      <legend>Tramos</legend>
+      @for (tramo of tramos(); track $index; let i = $index) {
+        <div class="fila-tramo">
+          <span class="numero" aria-hidden="true">{{ i + 1 }}</span>
+          <label class="campo">
+            <span>Km</span>
+            <input
+              type="number"
+              min="0.1"
+              max="42"
+              step="0.1"
+              [name]="'km' + i"
+              [value]="tramo.km"
+              (input)="cambiar(i, 'km', $any($event.target).value)"
+              [attr.aria-label]="'Kilómetros del tramo ' + (i + 1)"
+            />
+          </label>
+          <label class="campo">
+            <span>Ritmo</span>
+            <select
+              [name]="'ritmo' + i"
+              (change)="cambiar(i, 'ritmo', $any($event.target).value)"
+              [attr.aria-label]="'Ritmo del tramo ' + (i + 1)"
+            >
+              @for (r of ritmos; track r.valor) {
+                <option [value]="r.valor" [selected]="r.valor === tramo.ritmo">
+                  {{ r.texto }}
+                </option>
+              }
+            </select>
+          </label>
+          <label class="campo nombre-tramo">
+            <span>Aviso</span>
+            <input
+              [name]="'nombre' + i"
+              maxlength="30"
+              placeholder="Suave, ¡aprieta!…"
+              [value]="tramo.nombre"
+              (input)="cambiar(i, 'nombre', $any($event.target).value)"
+              [attr.aria-label]="'Aviso del tramo ' + (i + 1)"
+            />
+          </label>
+          <button
+            type="button"
+            class="quitar"
+            (click)="quitarTramo(i)"
+            [attr.aria-label]="'Quitar el tramo ' + (i + 1)"
+          >
+            ✕
+          </button>
+        </div>
+      }
+      <button type="button" class="anadir" (click)="anadirTramo()">
+        <span aria-hidden="true">➕</span> Añadir tramo
+      </button>
+    </fieldset>
+
+    <p class="suave" aria-live="polite">{{ resumenNuevo() }}</p>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <div class="acciones">
+      <button type="submit" class="boton">Guardar</button>
+      <button type="button" class="boton secundario" (click)="cancelar()">Cancelar</button>
+    </div>
+  </form>
+}

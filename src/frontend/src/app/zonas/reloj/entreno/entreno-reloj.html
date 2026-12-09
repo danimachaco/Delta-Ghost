@@ -1,0 +1,85 @@
+<div [class]="'esfera estado-' + (fase() === 'en-curso' ? estado() : fase())">
+  <p class="solo-lector" aria-live="assertive">{{ anuncio() }}</p>
+
+  @if (!entreno) {
+    <div class="datos">
+      <h1 class="titulo">Entrenamiento</h1>
+      <p class="explicacion">No encuentro ese entrenamiento.</p>
+      <a class="boton" routerLink="/app/entrenar">Elegir uno</a>
+    </div>
+  } @else {
+    @switch (fase()) {
+      @case ('parado') {
+        <div class="datos">
+          <span class="emoji-grande" aria-hidden="true">{{ entreno.emoji }}</span>
+          <h1 class="titulo">{{ entreno.nombre }}</h1>
+          <p class="explicacion">
+            {{ entreno.tramos.length }} {{ entreno.tramos.length === 1 ? 'tramo' : 'tramos' }} ·
+            {{ (totalMetros / 1000).toFixed(1).replace('.', ',') }} km
+          </p>
+          <p class="aviso-inicio" [class.error]="avisoEsError()" role="status">
+            {{ avisoInicio() }}
+          </p>
+          <button type="button" class="boton" (click)="empezar()" [disabled]="!senal()">
+            Empezar
+          </button>
+        </div>
+      }
+
+      @case ('en-curso') {
+        <div class="datos">
+          <h1 class="solo-lector">{{ entreno.nombre }}</h1>
+          <span class="etiqueta">
+            Tramo {{ posicion().indice + 1 }}/{{ entreno.tramos.length }} · {{ tramo().nombre }}
+          </span>
+          <span class="ritmo">{{ textoRitmo() }}</span>
+          <span class="objetivo">objetivo {{ textoObjetivo() }}</span>
+          <span class="estado-ritmo">
+            <span aria-hidden="true">{{ textoEstado().emoji }}</span> {{ textoEstado().texto }}
+          </span>
+          <div
+            class="barra"
+            role="progressbar"
+            aria-label="Avance del tramo"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="avanceTramo()"
+          >
+            <span class="relleno" [style.width.%]="avanceTramo()"></span>
+          </div>
+          <span class="pie">faltan {{ restantes() }} · {{ tiempo() }}</span>
+          <button type="button" class="terminar" (click)="terminar()">Terminar</button>
+        </div>
+      }
+
+      @case ('terminado') {
+        <div class="datos">
+          <h1 class="titulo"><span aria-hidden="true">🎉</span> ¡Hecho!</h1>
+          <p class="explicacion">
+            {{ tiempo() }} · {{ cumplidos() }} de {{ resultados().length }} tramos en ritmo
+          </p>
+          <ol class="resultados">
+            @for (fila of filasResultado(); track fila.numero) {
+              <li [class.cumplido]="fila.cumplido">
+                <span class="marca" aria-hidden="true">{{ fila.cumplido ? '✅' : '➖' }}</span>
+                <span class="nombre-tramo">{{ fila.nombre }}</span>
+                <span class="ritmo-tramo">
+                  {{ fila.ritmo }}
+                  <span class="solo-lector">
+                    , objetivo {{ fila.objetivo
+                    }}{{ fila.cumplido ? ', cumplido' : ', fuera de ritmo' }}
+                  </span>
+                </span>
+              </li>
+            }
+          </ol>
+          <button type="button" class="boton" (click)="otraVez()">Otra vez</button>
+        </div>
+      }
+    }
+  }
+</div>
+
+@if (fase() !== 'en-curso') {
+  <a class="salir" routerLink="/app/entrenar">← Entrenamientos</a>
+}

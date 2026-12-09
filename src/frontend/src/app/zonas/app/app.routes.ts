@@ -11,6 +11,7 @@ import { Registro } from './registro/registro';
 import { GpsPantalla } from './gps/gps-pantalla';
 import { RutasAmigos } from './rutas-amigos/rutas-amigos';
 import { DibujarRuta } from './dibujar/dibujar-ruta';
+import { EntrenarPantalla } from './entrenar/entrenar';
 
 /** Rutas de la zona /app. Las nuevas pantallas de la app móvil se añaden aquí. */
 export const APP_ROUTES: Routes = [
@@ -67,6 +68,13 @@ export const APP_ROUTES: Routes = [
         canActivate: [authGuard],
         title: 'Ruta Fantasma · Dibujar ruta',
         data: { titulo: 'Dibujar ruta' },
+      },
+      // PS-102: entrenamientos por tramos. No necesitan sesión: se guardan en el dispositivo
+      {
+        path: 'entrenar',
+        component: EntrenarPantalla,
+        title: 'Ruta Fantasma · Entrenamientos',
+        data: { titulo: 'Entrenar' },
       },
       // Ranking de una ruta (PS-65): también necesita sesión, la API pide token
       {
