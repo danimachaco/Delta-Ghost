@@ -24,11 +24,14 @@ public class AuthService {
     private final UsuarioRepository usuarios;
     private final PasswordEncoder cifrador;
     private final TokenService tokens;
+    private final LimiteIntentosLogin limite;
 
-    public AuthService(UsuarioRepository usuarios, PasswordEncoder cifrador, TokenService tokens) {
+    public AuthService(UsuarioRepository usuarios, PasswordEncoder cifrador, TokenService tokens,
+            LimiteIntentosLogin limite) {
         this.usuarios = usuarios;
         this.cifrador = cifrador;
         this.tokens = tokens;
+        this.limite = limite;
     }
 
     @Transactional
@@ -48,10 +51,18 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public AuthResponse iniciarSesion(LoginRequest peticion) {
+        String email = normalizar(peticion.email());
+        // PS-85: tras varias contraseñas incorrectas seguidas, el email queda bloqueado un rato
+        limite.comprobar(email);
         // Mismo error si no existe el email o si la contraseña falla: así no se revela qué emails están registrados
-        Usuario usuario = usuarios.findByEmailIgnoreCase(normalizar(peticion.email()))
+        Usuario usuario = usuarios.findByEmailIgnoreCase(email)
                 .filter(u -> cifrador.matches(peticion.password(), u.getPasswordHash()))
-                .orElseThrow(CredencialesIncorrectasException::new);
+                .orElse(null);
+        if (usuario == null) {
+            limite.fallo(email);
+            throw new CredencialesIncorrectasException();
+        }
+        limite.exito(email);
         return respuesta(usuario);
     }
 
