@@ -41,6 +41,12 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
     }
 
+    /** PS-93: el nombre de usuario ya está cogido */
+    @ExceptionHandler(NombreUsuarioRepetidoException.class)
+    public ResponseEntity<Map<String, String>> nombreUsuarioRepetido(NombreUsuarioRepetidoException ex) {
+        return error(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
     @ExceptionHandler(RutaNoEncontradaException.class)
     public ResponseEntity<Map<String, String>> rutaNoEncontrada(RutaNoEncontradaException ex) {
         return error(HttpStatus.NOT_FOUND, ex.getMessage());
