@@ -35,6 +35,12 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.UNAUTHORIZED, ex.getMessage());
     }
 
+    /** PS-85: demasiadas contraseñas incorrectas seguidas */
+    @ExceptionHandler(DemasiadosIntentosException.class)
+    public ResponseEntity<Map<String, String>> demasiadosIntentos(DemasiadosIntentosException ex) {
+        return error(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
+    }
+
     @ExceptionHandler(RutaNoEncontradaException.class)
     public ResponseEntity<Map<String, String>> rutaNoEncontrada(RutaNoEncontradaException ex) {
         return error(HttpStatus.NOT_FOUND, ex.getMessage());
