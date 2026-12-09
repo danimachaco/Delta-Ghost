@@ -88,7 +88,7 @@ describe('RankingPantalla', () => {
     expect(el.querySelector('h2')?.textContent).toContain('Circuito del parque');
     expect(filas().length).toBe(3);
 
-    expect(texto(filas()[0], '.puesto')).toBe('1.º');
+    expect(texto(filas()[0], '.puesto')).toBe('🥇');
     expect(texto(filas()[0], '.nombre')).toBe('Daniel');
     expect(texto(filas()[0], '.tiempo')).toBe('25:00');
     expect(texto(filas()[0], '.tiempos .detalle')).toBe('líder');
@@ -145,5 +145,53 @@ describe('RankingPantalla', () => {
   it('tiene un enlace para volver a Mis rutas', async () => {
     await responder(ranking);
     expect(el.querySelector('a.volver')?.getAttribute('href')).toBe('/app');
+  });
+
+  describe('PS-99/100: podio, leyenda local y retos', () => {
+    it('pone medallas al podio y el puesto al resto', async () => {
+      await responder({
+        ...ranking,
+        entradas: [...ranking.entradas, entrada(4, 'u4', 'Aitor', 1700)],
+      });
+      expect(filas().map((f) => texto(f, '.puesto'))).toEqual(['🥇', '🥈', '🥉', '4.º']);
+    });
+
+    it('enseña la leyenda local con su corona', async () => {
+      await responder({
+        ...ranking,
+        leyenda: { usuario: { id: 'u3', nombre: 'Adam' }, carreras: 7, tuya: false },
+      });
+      expect(texto(el, '.leyenda')).toContain('Leyenda local: Adam');
+      expect(texto(el, '.leyenda')).toContain('7 carreras aquí en los últimos 90 días');
+      expect(filas()[2].querySelector('.etiqueta-leyenda')?.getAttribute('aria-label')).toBe(
+        'Leyenda local',
+      );
+    });
+
+    it('si la leyenda eres tú, te lo dice', async () => {
+      await responder({
+        ...ranking,
+        leyenda: { usuario: { id: 'u1', nombre: 'Asier' }, carreras: 1, tuya: true },
+      });
+      expect(texto(el, '.leyenda')).toContain('¡Eres la leyenda local!');
+      expect(texto(el, '.leyenda')).toContain('1 carrera aquí');
+    });
+
+    it('sin leyenda (servidor antiguo) no enseña la tarjeta', async () => {
+      await responder(ranking);
+      expect(el.querySelector('.leyenda')).toBeNull();
+    });
+
+    it('cada corredor menos tú tiene un botón para retarle', async () => {
+      await responder(ranking);
+      const retos = [...el.querySelectorAll<HTMLAnchorElement>('a.retar')];
+      expect(retos.map((a) => a.getAttribute('aria-label'))).toEqual([
+        'Retar a Daniel',
+        'Retar a Adam',
+      ]);
+      expect(retos[0].getAttribute('href')).toBe(
+        '/reloj/sombra?ruta=7&reto=CORREDOR&corredor=u2&nombre=Daniel',
+      );
+    });
   });
 });

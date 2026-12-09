@@ -32,6 +32,25 @@
     } @else {
       <p class="resumen" role="status">{{ resumen() }}</p>
 
+      <!-- PS-100: leyenda local, quien más veces ha corrido la ruta en 90 días (premia la constancia) -->
+      @if (leyenda(); as l) {
+        <section class="leyenda" [class.tuya]="l.tuya" aria-label="Leyenda local">
+          <span class="corona" aria-hidden="true">👑</span>
+          <span class="texto-leyenda">
+            <strong>{{
+              l.tuya ? '¡Eres la leyenda local!' : 'Leyenda local: ' + l.usuario.nombre
+            }}</strong>
+            <span class="detalle">
+              {{ l.carreras }} {{ l.carreras === 1 ? 'carrera' : 'carreras' }} aquí en los últimos
+              90 días
+              @if (!l.tuya) {
+                · corre más veces esta ruta para quitarle la corona
+              }
+            </span>
+          </span>
+        </section>
+      }
+
       <!-- Lista ordenada: el propio orden ya dice el puesto a los lectores de pantalla -->
       <ol class="lista" role="list">
         @for (fila of filas(); track fila.posicion) {
@@ -40,13 +59,16 @@
             [class.tuya]="fila.esTuya"
             [attr.aria-current]="fila.esTuya ? 'true' : null"
           >
-            <span class="puesto" aria-hidden="true">{{ fila.posicion }}.º</span>
+            <span class="puesto" aria-hidden="true">{{ fila.puesto }}</span>
             <span class="info">
               <span class="nombre">
                 {{ fila.nombre }}
                 @if (fila.esTuya) {
                   <!-- Texto además del borde: tu fila no se distingue solo por el color -->
                   <span class="etiqueta-tu">Tú</span>
+                }
+                @if (fila.esLeyenda) {
+                  <span class="etiqueta-leyenda" role="img" aria-label="Leyenda local">👑</span>
                 }
               </span>
               <span class="detalle">{{ fila.fecha }}</span>
@@ -55,6 +77,16 @@
               <span class="tiempo">{{ fila.tiempo }}</span>
               <span class="detalle">{{ fila.diferencia }}</span>
             </span>
+            @if (!fila.esTuya) {
+              <!-- PS-99: corre contra la sombra de este corredor -->
+              <a
+                class="retar"
+                routerLink="/reloj/sombra"
+                [queryParams]="reto(fila)"
+                [attr.aria-label]="'Retar a ' + fila.nombre"
+                ><span aria-hidden="true">⚔️</span> Retar</a
+              >
+            }
           </li>
         }
       </ol>
