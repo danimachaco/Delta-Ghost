@@ -152,8 +152,12 @@ export class RelojInicio {
 
   /** Guarda la carrera con el tiempo de cada sector (tuyo y de la sombra) y abre el resumen (PS-50) */
   protected finalizar(): void {
+    const ruta = this.carrera.ruta();
     const resumen: CarreraResumen = {
-      rutaNombre: this.carrera.ruta()?.nombre ?? 'Carrera',
+      rutaNombre: ruta?.nombre ?? 'Carrera',
+      // PS-88: el recorrido y la distancia de verdad, para el mapa y el total del resumen
+      puntos: ruta?.puntos,
+      distanciaMetros: this.carrera.distanciaRutaMetros(),
       sectores: this.carrera.sectoresTerminados().map((s) => ({
         indice: s.numero,
         tiempoSegundos: s.tiempoCorredor,

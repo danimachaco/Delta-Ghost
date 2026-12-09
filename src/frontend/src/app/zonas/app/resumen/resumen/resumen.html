@@ -13,7 +13,9 @@
     </section>
 
     @if (mejoro()) {
-      <p class="mensaje mensaje-mejor">¡Has batido a tu sombra! Esta carrera será tu nueva sombra.</p>
+      <p class="mensaje mensaje-mejor">
+        ¡Has batido a tu sombra! Esta carrera será tu nueva sombra.
+      </p>
     } @else {
       <p class="mensaje suave">No has batido a tu sombra esta vez. ¡A por la próxima!</p>
     }
@@ -33,6 +35,17 @@
         </li>
       }
     </ol>
+    <!-- PS-88: los mismos tiempos de la lista, en barras: tú frente a tu sombra -->
+    <h2>Tú frente a tu sombra</h2>
+    <app-grafico
+      tipo="bar"
+      [etiquetas]="etiquetasSectores()"
+      [valores]="tiemposTuyos()"
+      nombreSerie="Tú"
+      [serieExtra]="tiemposSombra()"
+      [formato]="formatoTiempo"
+      [descripcion]="descripcionSectores()"
+    />
     <app-mapa-sectores [sectores]="sectoresMapa()" />
   } @else {
     <!-- Sin carrera terminada no se inventa ningún resultado -->
@@ -43,4 +56,3 @@
     </section>
   }
 </main>
-

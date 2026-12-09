@@ -22,7 +22,8 @@ describe('RelojInicio', () => {
     progresoTu: signal(0.44),
     progresoSombra: signal(0.4),
     diferencia: signal<number | null>(-2.4),
-    ruta: signal<{ nombre: string } | null>({ nombre: 'Circuito del parque' }),
+    ruta: signal<{ nombre: string; puntos?: unknown[] } | null>({ nombre: 'Circuito del parque' }),
+    distanciaRutaMetros: signal(1500),
     sectoresTerminados: signal<readonly ResultadoSector[]>([]),
     terminar: vi.fn(),
   };
@@ -305,6 +306,8 @@ describe('RelojInicio', () => {
 
       expect(TestBed.inject(CarreraService).ultimaCarrera()).toEqual({
         rutaNombre: 'Circuito del parque',
+        puntos: undefined,
+        distanciaMetros: 1500,
         sectores: [
           { indice: 1, tiempoSegundos: 148, sombraSegundos: 150 },
           { indice: 2, tiempoSegundos: 158, sombraSegundos: 155 },
