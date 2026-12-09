@@ -71,4 +71,19 @@ describe('Resumen', () => {
     expect(el.textContent).toContain('Todavía no has terminado ninguna carrera');
     expect(el.querySelector('a[href="/reloj/elegir"]')).toBeTruthy();
   });
+  it('PS-88: enseña la distancia de verdad de la ruta (no 500 m por sector)', async () => {
+    TestBed.inject(CarreraService).finalizar({ ...CARRERA_EJEMPLO, distanciaMetros: 1234 });
+    const el = await crear();
+    expect(el.querySelector('.total .etiqueta')?.textContent).toContain('1,2 km');
+  });
+
+  it('PS-88: compara en un gráfico tus sectores con los de la sombra', async () => {
+    const el = await crear();
+    const grafico = el.querySelector('app-grafico');
+    expect(grafico).not.toBeNull();
+    expect(el.textContent).toContain('Tú frente a tu sombra');
+    expect(grafico?.querySelector('canvas')?.getAttribute('aria-label')).toContain(
+      'sector 1, tú 02:28 y la sombra 02:30',
+    );
+  });
 });

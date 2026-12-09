@@ -8,7 +8,6 @@ import { Login } from './login/login';
 import { RankingPantalla } from './ranking/ranking';
 import { Registro } from './registro/registro';
 import { GpsPantalla } from './gps/gps-pantalla';
-import { Resumen } from './resumen/resumen/resumen';
 
 /** Rutas de la zona /app. Las nuevas pantallas de la app móvil se añaden aquí. */
 export const APP_ROUTES: Routes = [
@@ -61,5 +60,11 @@ export const APP_ROUTES: Routes = [
     canActivate: [authGuard],
     title: 'Ruta Fantasma · Grabar ruta',
   },
-  { path: 'resumen', component: Resumen, title: 'Ruta Fantasma · Resumen' },
+  // PS-88: carga diferida, porque el resumen ahora tiene un gráfico (Chart.js) y así no lo
+  // descarga quien no termina una carrera
+  {
+    path: 'resumen',
+    loadComponent: () => import('./resumen/resumen/resumen').then((m) => m.Resumen),
+    title: 'Ruta Fantasma · Resumen',
+  },
 ];

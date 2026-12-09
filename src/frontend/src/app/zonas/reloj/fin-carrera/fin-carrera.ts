@@ -12,6 +12,7 @@ import { Ruta } from '../../../core/modelos/ruta';
 import { ColorSector, ResultadoSector, Sector } from '../../../core/modelos/sombra';
 import { Calculo } from '../../../core/servicios/calculo';
 import { Carrera } from '../../../core/servicios/carrera';
+import { CarrerasPendientes } from '../../../core/servicios/carreras-pendientes';
 import { Rutas } from '../../../core/servicios/rutas';
 import { Sectores } from '../../../core/servicios/sectores';
 
@@ -31,7 +32,7 @@ interface ArcoSector {
 }
 
 /** Estados del botón Guardar */
-type EstadoGuardado = 'sin-guardar' | 'guardando' | 'guardada' | 'error';
+type EstadoGuardado = 'sin-guardar' | 'guardando' | 'guardada' | 'pendiente' | 'error';
 
 /**
  * Pantalla de fin de carrera del reloj (PS-62, /reloj/fin), según el mockup "3 · Resumen".
@@ -53,6 +54,7 @@ export class FinCarrera {
   private readonly calculo = inject(Calculo);
   private readonly sectores = inject(Sectores);
   private readonly rutas = inject(Rutas);
+  private readonly pendientes = inject(CarrerasPendientes);
 
   protected readonly estadoGuardado = signal<EstadoGuardado>('sin-guardar');
   protected readonly errorGuardado = signal<string | null>(null);
@@ -161,6 +163,17 @@ export class FinCarrera {
         this.estadoGuardado.set('guardada');
       },
       error: (error: ErrorApi) => {
+        if (error.estado === 0) {
+          // PS-88: sin conexión la carrera no se pierde; se guarda en el móvil y se envía sola
+          this.pendientes.guardar({
+            rutaId: ruta.id,
+            rutaNombre: ruta.nombre,
+            puntos: this.carrera.puntos(),
+            fecha: new Date().toISOString(),
+          });
+          this.estadoGuardado.set('pendiente');
+          return;
+        }
         this.errorGuardado.set(error.mensaje);
         this.estadoGuardado.set('error');
       },

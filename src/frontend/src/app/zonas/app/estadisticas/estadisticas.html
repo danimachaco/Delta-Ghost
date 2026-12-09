@@ -82,6 +82,50 @@
         />
       </section>
 
+      @if (hayMejora()) {
+        <!-- PS-88: lo que más motiva: cuánto has bajado tu tiempo en cada ruta -->
+        <section class="bloque" aria-labelledby="titulo-mejora">
+          <h3 id="titulo-mejora">Cuánto has mejorado</h3>
+          <p class="suave">
+            Tu primer tiempo en cada ruta menos el mejor: cuanto más larga, más has bajado.
+          </p>
+          <app-grafico
+            tipo="bar"
+            [horizontal]="true"
+            [etiquetas]="etiquetasMejora()"
+            [valores]="segundosMejora()"
+            nombreSerie="Mejora"
+            [formato]="formatoMejora"
+            [descripcion]="descripcionMejora()"
+          />
+          <details>
+            <summary>Ver los datos</summary>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Ruta</th>
+                  <th scope="col">Carreras</th>
+                  <th scope="col">Primera vez</th>
+                  <th scope="col">Mejor</th>
+                  <th scope="col">Mejora</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (fila of filasMejora(); track fila.rutaId) {
+                  <tr>
+                    <td>{{ fila.nombre }}</td>
+                    <td>{{ fila.carreras }}</td>
+                    <td>{{ fila.primero }}</td>
+                    <td>{{ fila.mejor }}</td>
+                    <td>{{ fila.mejora }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </details>
+        </section>
+      }
+
       <section class="bloque" aria-labelledby="titulo-ultimas">
         <h3 id="titulo-ultimas">Últimas carreras</h3>
         <ul class="lista">
