@@ -74,6 +74,7 @@ describe('AppInicio', () => {
       'Correr',
       'Amigos',
       'Datos',
+      'Perfil',
     ]);
     // Cada uno con su icono, y Correr con el botón redondo destacado
     expect(enlaces.every((a) => a.querySelector('app-icono svg'))).toBe(true);
