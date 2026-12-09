@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { formatearDuracion } from '../../../compartido/utilidades/rutas';
 import { ErrorApi } from '../../../core/modelos/error-api';
@@ -50,7 +50,19 @@ const OPCIONES_CARGANDO: Record<TipoSombra, OpcionSombra> = {
   MEJOR: { estado: 'cargando' },
   ULTIMA: { estado: 'cargando' },
   ORIGINAL: { estado: 'cargando' },
+  RECORD: { estado: 'cargando' },
+  CORREDOR: { estado: 'cargando' },
 };
+
+/**
+ * Reto que llega desde el ranking (PS-99): `?reto=RECORD` para correr contra el récord de la ruta
+ * o `?reto=CORREDOR&corredor=ID&nombre=Luis` para correr contra la mejor marca de un corredor.
+ */
+interface Reto {
+  tipo: 'RECORD' | 'CORREDOR';
+  corredorId?: string;
+  nombre: string;
+}
 
 /**
  * Pantalla previa a la carrera para elegir contra qué sombra correr (PS-71, /reloj/sombra?ruta=ID).
@@ -92,9 +104,14 @@ export class ElegirSombra implements OnInit, OnDestroy {
   protected readonly elegida = signal<TipoSombra>('MEJOR');
   private readonly peticiones: Subscription[] = [];
 
-  /** Las tres opciones con sus textos */
-  protected readonly filas = computed<FilaSombra[]>(() =>
-    TIPOS_SOMBRA.map(({ tipo, nombre }) => {
+  /** Reto que llega desde el ranking, o null si se entra normal (PS-99) */
+  protected readonly reto = signal<Reto | null>(null);
+
+  /** Las opciones con sus textos: el reto (si lo hay) arriba y las tres de siempre */
+  protected readonly filas = computed<FilaSombra[]>(() => {
+    const reto = this.reto();
+    const tipos = reto ? [{ tipo: reto.tipo, nombre: reto.nombre }, ...TIPOS_SOMBRA] : TIPOS_SOMBRA;
+    return tipos.map(({ tipo, nombre }) => {
       const opcion = this.opciones()[tipo];
       return {
         tipo,
@@ -107,8 +124,8 @@ export class ElegirSombra implements OnInit, OnDestroy {
               : opcion.motivo,
         disponible: opcion.estado === 'lista',
       };
-    }),
-  );
+    });
+  });
 
   /** Sombra del tipo elegido, o null si aún no ha llegado o no está disponible */
   private readonly sombraElegida = computed(() => {
@@ -164,7 +181,10 @@ export class ElegirSombra implements OnInit, OnDestroy {
     this.cancelarPeticiones();
     this.estado.set('cargando');
     this.opciones.set(OPCIONES_CARGANDO);
-    this.elegida.set('MEJOR');
+    const reto = leerReto(this.rutaActiva.snapshot.queryParamMap);
+    this.reto.set(reto);
+    // Si vienes a retar a alguien, su sombra sale ya elegida
+    this.elegida.set(reto?.tipo ?? 'MEJOR');
     this.mejores.set([]);
 
     this.peticiones.push(
@@ -192,9 +212,11 @@ export class ElegirSombra implements OnInit, OnDestroy {
         error: () => this.mejores.set([]),
       }),
     );
-    for (const { tipo } of TIPOS_SOMBRA) {
+    const tipos: TipoSombra[] = TIPOS_SOMBRA.map(({ tipo }) => tipo);
+    if (reto) tipos.unshift(reto.tipo);
+    for (const tipo of tipos) {
       this.peticiones.push(
-        this.rutas.sombra(id, tipo).subscribe({
+        this.rutas.sombra(id, tipo, tipo === 'CORREDOR' ? reto?.corredorId : undefined).subscribe({
           next: (sombra) => this.poner(tipo, this.revisar(tipo, sombra)),
           error: (error: ErrorApi) =>
             this.poner(tipo, {
@@ -282,6 +304,20 @@ export class ElegirSombra implements OnInit, OnDestroy {
   private cancelarPeticiones(): void {
     this.peticiones.splice(0).forEach((peticion) => peticion.unsubscribe());
   }
+}
+
+/** Lee el reto de la URL (PS-99). Un reto mal formado se ignora y se entra como siempre */
+function leerReto(parametros: ParamMap): Reto | null {
+  const tipo = parametros.get('reto');
+  const nombre = (parametros.get('nombre') ?? '').slice(0, 20);
+  if (tipo === 'RECORD') {
+    return { tipo, nombre: '🏆 Récord de la ruta' };
+  }
+  const corredorId = parametros.get('corredor');
+  if (tipo === 'CORREDOR' && corredorId && /^\d{1,18}$/.test(corredorId)) {
+    return { tipo, corredorId, nombre: `⚔️ Reto: ${nombre || 'corredor'}` };
+  }
+  return null;
 }
 
 /** Vibración corta (si el móvil la tiene y el navegador la permite) */

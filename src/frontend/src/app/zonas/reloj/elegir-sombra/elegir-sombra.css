@@ -232,3 +232,22 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* PS-99: con un reto hay cuatro sombras; la esfera crece un poco para que quepan sin desplazar */
+.esfera.con-reto {
+  width: min(400px, 96vw);
+}
+
+.esfera.con-reto .lista {
+  gap: 3px;
+}
+
+/* Que el nombre de la ruta no se aplaste cuando la lista es larga */
+.esfera.con-reto .ruta {
+  flex-shrink: 0;
+}
+
+.esfera.con-reto {
+  gap: 4px;
+  padding-block: 30px;
+}

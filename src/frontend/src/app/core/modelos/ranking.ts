@@ -21,4 +21,15 @@ export interface RankingRuta {
   rutaNombre: string;
   /** Del más rápido al más lento, una entrada por corredor */
   entradas: EntradaRanking[];
+  /** Leyenda local (PS-100): quien más veces ha corrido la ruta en 90 días. Falta en servidores antiguos */
+  leyenda?: LeyendaLocal | null;
+}
+
+/** La leyenda local de una ruta (PS-100), como las "Local Legends" de Strava */
+export interface LeyendaLocal {
+  usuario: { id: string; nombre: string };
+  /** Veces que ha corrido la ruta en los últimos 90 días */
+  carreras: number;
+  /** true si la leyenda eres tú */
+  tuya: boolean;
 }
