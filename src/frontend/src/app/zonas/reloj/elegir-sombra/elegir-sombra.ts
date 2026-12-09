@@ -5,9 +5,13 @@ import { formatearDuracion } from '../../../compartido/utilidades/rutas';
 import { ErrorApi } from '../../../core/modelos/error-api';
 import { Ruta } from '../../../core/modelos/ruta';
 import { Sombra, TipoSombra } from '../../../core/modelos/sombra';
-import { Carrera } from '../../../core/servicios/carrera';
+import { Carrera, MejoresTiemposSector } from '../../../core/servicios/carrera';
 import { ErrorGps, Gps } from '../../../core/servicios/gps';
 import { Rutas } from '../../../core/servicios/rutas';
+import { Voz } from '../../../core/servicios/voz';
+
+/** Segundos de la cuenta atrás antes de salir (PS-90) */
+export const CUENTA_ATRAS_S = 3;
 
 /** Tipos de sombra en el orden en que se enseñan, con su nombre en pantalla */
 export const TIPOS_SOMBRA: readonly { tipo: TipoSombra; nombre: string }[] = [
@@ -70,6 +74,14 @@ export class ElegirSombra implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly rutaActiva = inject(ActivatedRoute);
   protected readonly carrera = inject(Carrera);
+  protected readonly voz = inject(Voz);
+
+  /** Mejores tiempos de cada sector entre todos los corredores, para el destello morado (PS-67) */
+  private readonly mejores = signal<MejoresTiemposSector>([]);
+
+  /** Número que se enseña en la cuenta atrás (3, 2, 1) o null si no se está contando (PS-90) */
+  protected readonly cuenta = signal<number | null>(null);
+  private temporizador?: ReturnType<typeof setInterval>;
 
   protected readonly estado = signal<EstadoRuta>('cargando');
   protected readonly mensajeError = signal('');
@@ -132,6 +144,7 @@ export class ElegirSombra implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.cancelar();
     this.cancelarPeticiones();
     // Si se sale sin empezar, se apaga el GPS para no gastar batería.
     // Si la carrera ha empezado, el GPS sigue encendido: ahora lo usa la carrera.
@@ -152,6 +165,7 @@ export class ElegirSombra implements OnInit, OnDestroy {
     this.estado.set('cargando');
     this.opciones.set(OPCIONES_CARGANDO);
     this.elegida.set('MEJOR');
+    this.mejores.set([]);
 
     this.peticiones.push(
       this.rutas.obtener(id).subscribe({
@@ -163,6 +177,19 @@ export class ElegirSombra implements OnInit, OnDestroy {
           this.mensajeError.set(error.mensaje);
           this.estado.set('error');
         },
+      }),
+    );
+    // Mejores sectores de todos los corredores (PS-67): si no llegan, solo no habrá destello morado
+    this.peticiones.push(
+      this.rutas.mejoresSectores(id).subscribe({
+        next: (respuesta) =>
+          this.mejores.set(
+            (respuesta.sectores ?? []).map(({ numero, tiempoSegundos }) => ({
+              numero,
+              tiempoSegundos,
+            })),
+          ),
+        error: () => this.mejores.set([]),
       }),
     );
     for (const { tipo } of TIPOS_SOMBRA) {
@@ -187,14 +214,50 @@ export class ElegirSombra implements OnInit, OnDestroy {
     }
   }
 
-  /** Empieza la carrera contra la sombra elegida y abre la pantalla del reloj */
+  /**
+   * Cuenta atrás de 3 segundos (con voz y vibración, como el semáforo de una salida de F1) y
+   * después empieza la carrera contra la sombra elegida y abre la pantalla del reloj (PS-90).
+   */
   protected empezar(): void {
-    const sombra = this.sombraElegida();
-    const ruta = this.ruta();
-    if (!this.puedeEmpezar() || !sombra || !ruta) {
+    if (!this.puedeEmpezar() || this.cuenta() !== null) {
       return;
     }
-    if (this.carrera.iniciar(ruta, sombra)) {
+    this.marcar(CUENTA_ATRAS_S);
+    this.temporizador = setInterval(() => {
+      const siguiente = (this.cuenta() ?? 1) - 1;
+      if (siguiente > 0) {
+        this.marcar(siguiente);
+        return;
+      }
+      this.cancelar();
+      this.voz.decir('¡Ya!');
+      vibrar(400);
+      this.salir();
+    }, 1000);
+  }
+
+  /** Para la cuenta atrás sin empezar la carrera */
+  protected cancelar(): void {
+    clearInterval(this.temporizador);
+    this.temporizador = undefined;
+    this.cuenta.set(null);
+  }
+
+  /** Enseña, dice y vibra un número de la cuenta atrás */
+  private marcar(numero: number): void {
+    this.cuenta.set(numero);
+    this.voz.decir(String(numero));
+    vibrar(150);
+  }
+
+  /** Empieza de verdad la carrera y abre el reloj */
+  private salir(): void {
+    const sombra = this.sombraElegida();
+    const ruta = this.ruta();
+    if (!sombra || !ruta) {
+      return;
+    }
+    if (this.carrera.iniciar(ruta, sombra, this.mejores())) {
       void this.router.navigateByUrl('/reloj');
     }
   }
@@ -218,5 +281,14 @@ export class ElegirSombra implements OnInit, OnDestroy {
 
   private cancelarPeticiones(): void {
     this.peticiones.splice(0).forEach((peticion) => peticion.unsubscribe());
+  }
+}
+
+/** Vibración corta (si el móvil la tiene y el navegador la permite) */
+function vibrar(ms: number): void {
+  try {
+    navigator.vibrate?.(ms);
+  } catch {
+    // Sin vibración no pasa nada: la cuenta atrás se ve y se oye
   }
 }
