@@ -74,6 +74,23 @@ Al fusionar en `main`, Vercel vuelve a publicar la web con la dirección de la A
 (`src/frontend/src/environments/environment.ts`). El archivo [`src/frontend/vercel.json`](../src/frontend/vercel.json)
 hace que al recargar páginas como `/app/login` no salga un 404.
 
+### Dirección pública: https://ruta-fantasma-red.vercel.app
+
+La web oficial del proyecto *delta-ghost* está en la cuenta de Vercel de Daniel, y solo los miembros de su equipo
+ven su dirección. Para tener un enlace que cualquiera pueda abrir desde el móvil, la misma web se publica también
+como proyecto **`ruta-fantasma`** en la cuenta de Asier: **https://ruta-fantasma-red.vercel.app**.
+
+Esta copia **no se actualiza sola**. Después de fusionar cambios en `main`, se vuelve a publicar con:
+
+```
+git switch main && git pull
+bash scripts/publicar-web.sh
+```
+
+El script compila la versión de producción, la sube con la CLI de Vercel (la primera vez pide iniciar sesión) y
+al final pasa `comprobar-web.sh`. La API de Render ya acepta esta dirección porque `CORS_ORIGENES` permite
+`https://*.vercel.app`.
+
 ### Comprobar la web publicada (PS-86)
 
 Con la dirección de producción (Vercel → proyecto → **Domains**), desde la raíz del repositorio:
